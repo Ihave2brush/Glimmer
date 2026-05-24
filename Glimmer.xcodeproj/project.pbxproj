@@ -8,9 +8,8 @@
 
 /* Begin PBXFileReference section */
 		3F659CEE2FC2D99600E25926 /* Glimmer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Glimmer.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		3F659CFD2FC2DA8000E25926 /* MoodRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodRecord.swift; sourceTree = "<group>"; };
-		3F659CFE2FC2DA8300E25926 /* MemoryAsset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryAsset.swift; sourceTree = "<group>"; };
-		3F659CFF2FC2DA8700E25926 /* PetState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetState.swift; sourceTree = "<group>"; };
+		3F659D1B2FC2DCCB00E25926 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		3F659D1C2FC2DCCB00E25926 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -38,6 +37,8 @@
 				3F659CF02FC2D99600E25926 /* Glimmer */,
 				3F659CEF2FC2D99600E25926 /* Products */,
 				3F659CFC2FC2DA7900E25926 /* Models */,
+				3F659D002FC2DB2D00E25926 /* Managers */,
+				3F659D012FC2DB2D00E25926 /* Views */,
 			);
 			sourceTree = "<group>";
 		};
@@ -52,11 +53,24 @@
 		3F659CFC2FC2DA7900E25926 /* Models */ = {
 			isa = PBXGroup;
 			children = (
-				3F659CFD2FC2DA8000E25926 /* MoodRecord.swift */,
-				3F659CFE2FC2DA8300E25926 /* MemoryAsset.swift */,
-				3F659CFF2FC2DA8700E25926 /* PetState.swift */,
 			);
 			path = Models;
+			sourceTree = "<group>";
+		};
+		3F659D002FC2DB2D00E25926 /* Managers */ = {
+			isa = PBXGroup;
+			children = (
+				3F659D1B2FC2DCCB00E25926 /* NotificationManager.swift */,
+			);
+			path = Managers;
+			sourceTree = "<group>";
+		};
+		3F659D012FC2DB2D00E25926 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				3F659D1C2FC2DCCB00E25926 /* MainTabView.swift */,
+			);
+			path = Views;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */

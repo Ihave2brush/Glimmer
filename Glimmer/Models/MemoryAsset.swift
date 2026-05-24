@@ -14,9 +14,6 @@ final class MemoryAsset {
     var reflectionText: String
     var positivePromptQuestion: String
     
-    // Relationship: Link back to MoodRecord
-    var moodRecord: MoodRecord?
-    
     init(id: UUID = UUID(), 
          timestamp: Date = .now, 
          associatedLocalIdentifier: String, 
