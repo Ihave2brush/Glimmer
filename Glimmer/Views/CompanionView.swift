@@ -143,21 +143,8 @@ struct CompanionView: View {
     }
     
     private var chatSheetContent: some View {
-        NavigationStack {
-            VStack {
-                Text("Gemini 對話即將在此串接")
-                    .font(.headline)
-                Text("與你的小夥伴聊聊吧！")
-                    .foregroundColor(.secondary)
-            }
-            .navigationTitle("心靈對話")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("關閉") { showChatSheet = false }
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
+        ChatSheetView()
+            .presentationDetents([.medium, .large])
     }
     
     // MARK: - Logic & Helpers

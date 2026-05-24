@@ -4,8 +4,8 @@
 //
 
 import Foundation
-import UserNotifications
 import Combine
+@preconcurrency import UserNotifications
 
 @MainActor
 final class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
@@ -17,7 +17,9 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         super.init()
         print("DEBUG: NotificationManager initializing and setting delegate...")
         UNUserNotificationCenter.current().delegate = self
-        checkAuthorization()
+        Task {
+            await checkAuthorization()
+        }
     }
     
     // 處理前台通知顯示
@@ -42,13 +44,10 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         }
     }
     
-    func checkAuthorization() {
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            print("DEBUG: Notification settings status: \(settings.authorizationStatus.rawValue)")
-            DispatchQueue.main.async {
-                self.isAuthorized = (settings.authorizationStatus == .authorized)
-            }
-        }
+    func checkAuthorization() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        print("DEBUG: Notification settings status: \(settings.authorizationStatus.rawValue)")
+        self.isAuthorized = (settings.authorizationStatus == .authorized)
     }
     
     func scheduleDailyReminder(at date: Date, title: String = "Glimmer 陪伴時間", body: String = "現在是放鬆心情的好時機，來跟你的小夥伴聊聊吧！") {
@@ -86,7 +85,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
             if let error = error {
                 print("DEBUG: Error scheduling test notification: \(error.localizedDescription)")
             } else {
-                print("DEBUG: Test notification scheduled successfully with ID: \(request.identifier)")
+                print("DEBUG: Test notification scheduled successfully")
             }
         }
     }
