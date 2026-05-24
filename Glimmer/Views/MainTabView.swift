@@ -32,49 +32,6 @@ struct MainTabView: View {
     }
 }
 
-struct CompanionView: View {
-    @ObservedObject var notificationManager = NotificationManager.shared
-    
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                Color.blue.ignoresSafeArea()
-                
-                VStack(spacing: 30) {
-                    Text("日常陪伴主頁")
-                        .font(.system(size: 40, weight: .bold))
-                        .foregroundColor(.white)
-                    
-                    if !notificationManager.isAuthorized {
-                        Text("⚠️ 通知權限尚未開啟，請至設定檢查")
-                            .foregroundColor(.yellow)
-                            .font(.caption)
-                    }
-                    
-                    Button(action: {
-                        print("DEBUG: Test button tapped")
-                        notificationManager.requestAuthorization()
-                        notificationManager.scheduleTestNotification(
-                            after: 10,
-                            title: "Glimmer 溫暖問候",
-                            body: "這是日常陪伴的測試通知，看到代表功能跑通囉！"
-                        )
-                    }) {
-                        Text("測試：排程 10 秒後通知")
-                            .font(.headline)
-                            .padding()
-                            .background(Color.white)
-                            .foregroundColor(.blue)
-                            .cornerRadius(10)
-                            .shadow(radius: 5)
-                    }
-                }
-            }
-            .navigationTitle("日常陪伴")
-        }
-    }
-}
-
 struct MindfulPauseView: View {
     var body: some View {
         NavigationStack {
