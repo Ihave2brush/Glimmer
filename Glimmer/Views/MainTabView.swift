@@ -16,7 +16,8 @@ struct MainTabView: View {
                 }
                 .tag(0)
             
-            MindfulPauseView()
+            // 注入 selectedTab 狀態，讓正念視圖能自主安全退出並導航回主頁
+            MindfulPauseView(selectedTab: $selectedTab)
                 .tabItem {
                     Label("正念暫停", systemImage: "leaf.fill")
                 }
@@ -29,30 +30,6 @@ struct MainTabView: View {
                 .tag(2)
         }
         .tint(.accentColor)
-    }
-}
-
-struct MindfulPauseView: View {
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                Color.green.opacity(0.1).ignoresSafeArea()
-                
-                VStack(spacing: 20) {
-                    Image(systemName: "leaf.fill")
-                        .font(.system(size: 80))
-                        .foregroundColor(.green)
-                    
-                    Text("正念暫停")
-                        .font(.largeTitle)
-                        .fontWeight(.bold)
-                    
-                    Text("在繁忙中找回內心的平靜")
-                        .foregroundColor(.secondary)
-                }
-            }
-            .navigationTitle("正念暫停")
-        }
     }
 }
 
