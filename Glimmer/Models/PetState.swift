@@ -9,7 +9,7 @@ import SwiftData
 @Model
 final class PetState {
     var currentLevel: Int
-    var petType: String // 新增：寵物形態，如「幼年期」、「成長期」
+    var petType: String = "初生小精靈" // 為屬性宣告提供預設值以利遷移
     var friendshipPoints: Int
     var lastInteractionTime: Date
     

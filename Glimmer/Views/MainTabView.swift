@@ -22,7 +22,7 @@ struct MainTabView: View {
                 }
                 .tag(1)
             
-            MemoryMuseumView()
+            MemoryMuseumGalleryView()
                 .tabItem {
                     Label("回憶博物館", systemImage: "photo.on.rectangle.angled")
                 }
@@ -36,28 +36,22 @@ struct MindfulPauseView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color.green.ignoresSafeArea()
+                Color.green.opacity(0.1).ignoresSafeArea()
                 
-                Text("正念暫停主頁")
-                    .font(.system(size: 40, weight: .bold))
-                    .foregroundColor(.white)
+                VStack(spacing: 20) {
+                    Image(systemName: "leaf.fill")
+                        .font(.system(size: 80))
+                        .foregroundColor(.green)
+                    
+                    Text("正念暫停")
+                        .font(.largeTitle)
+                        .fontWeight(.bold)
+                    
+                    Text("在繁忙中找回內心的平靜")
+                        .foregroundColor(.secondary)
+                }
             }
             .navigationTitle("正念暫停")
-        }
-    }
-}
-
-struct MemoryMuseumView: View {
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                Color.purple.ignoresSafeArea()
-                
-                Text("回憶博物館主頁")
-                    .font(.system(size: 40, weight: .bold))
-                    .foregroundColor(.white)
-            }
-            .navigationTitle("回憶博物館")
         }
     }
 }
