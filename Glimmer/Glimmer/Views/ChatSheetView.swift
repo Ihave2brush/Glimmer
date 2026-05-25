@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct ChatMessage: Identifiable {
     let id = UUID()
@@ -13,8 +14,13 @@ struct ChatMessage: Identifiable {
 
 struct ChatSheetView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
     
-    // 使用 @StateObject 確保 ObservableObject 生命週期正確，避免視圖重新整理時重複初始化服務
+    // 1. 動態讀取數據：按時間倒序撈出最新心情
+    @Query(sort: \MoodRecord.timestamp, order: .reverse) private var moods: [MoodRecord]
+    // 撈出寵物形態
+    @Query private var petStates: [PetState]
+    
     @StateObject private var chatService = GeminiChatService()
     
     @State private var messages: [ChatMessage] = [
@@ -22,7 +28,7 @@ struct ChatSheetView: View {
     ]
     @State private var inputText: String = ""
     
-    // 實作完美的發送狀態鎖：控制 API 呼叫狀態與 UI 禁用
+    // UI 狀態鎖
     @State private var isLoading: Bool = false
     @State private var errorMessage: String?
     @State private var showErrorAlert: Bool = false
@@ -30,7 +36,7 @@ struct ChatSheetView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // 1. 對話紀錄區域
+                // 對話紀錄區域
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(spacing: 15) {
@@ -38,6 +44,7 @@ struct ChatSheetView: View {
                                 chatBubble(for: message)
                             }
                             
+                            // Loading Indicator
                             if isLoading {
                                 HStack {
                                     ProgressView()
@@ -49,8 +56,6 @@ struct ChatSheetView: View {
                         }
                         .padding()
                     }
-                    // 僅在訊息數量變動或開始載入時滾動，不包含任何 API 呼叫邏輯
-                    // 使用 iOS 17+ 的現代 onChange 語法
                     .onChange(of: messages.count) {
                         scrollToBottom(proxy: proxy)
                     }
@@ -63,7 +68,7 @@ struct ChatSheetView: View {
                 
                 Divider()
                 
-                // 2. 輸入區域
+                // 輸入區域
                 inputArea
             }
             .navigationTitle("心靈對話")
@@ -102,23 +107,26 @@ struct ChatSheetView: View {
     
     private var inputArea: some View {
         HStack(spacing: 12) {
-            // 嚴格限制 API 觸發點：TextField 僅做 UI 綁定，絕不包含變動偵測 API 呼叫
             TextField("想對小精靈說什麼呢？", text: $inputText)
                 .padding(10)
                 .background(Color.gray.opacity(0.1))
                 .cornerRadius(10)
-                .disabled(isLoading) // 載入中禁用，防止打字中斷或重複提交
+                .disabled(isLoading)
                 .onSubmit {
-                    sendMessage() // 僅在按下 Enter 鍵時觸發發送邏輯
+                    sendMessage()
                 }
             
-            // 點擊發送按鈕觸發
             Button(action: sendMessage) {
-                Image(systemName: "paperplane.fill")
-                    .font(.system(size: 20))
-                    .foregroundColor(isSendButtonDisabled ? .gray : .blue)
+                if isLoading {
+                    ProgressView()
+                        .frame(width: 20, height: 20)
+                } else {
+                    Image(systemName: "paperplane.fill")
+                        .font(.system(size: 20))
+                        .foregroundColor(isSendButtonDisabled ? .gray : .blue)
+                }
             }
-            .disabled(isSendButtonDisabled) // 載入中或輸入為空時鎖定按鈕
+            .disabled(isSendButtonDisabled)
         }
         .padding()
     }
@@ -129,30 +137,32 @@ struct ChatSheetView: View {
     
     // MARK: - Logic
     
-    /// 統一的發送邏輯，嚴格實作狀態鎖以防重複觸發
     private func sendMessage() {
         let userText = inputText.trimmingCharacters(in: .whitespacesAndNewlines)
-        
-        // 【第一道鎖】嚴格檢查：若正在載入中、或是輸入內容為空，則絕對不啟動任務
         guard !userText.isEmpty && !isLoading else { return }
         
-        // 1. 立即進入載入鎖定狀態並清空輸入框
+        // 獲取目前上下文數據
+        let currentMood = moods.first?.moodType
+        let currentPetForm = petStates.first?.petType ?? "初生小精靈"
+        
         isLoading = true
         let userMessage = ChatMessage(text: userText, isUser: true)
         messages.append(userMessage)
         inputText = "" 
         
-        // 2. 啟動非同步任務
         Task {
             do {
-                let responseText = try await chatService.sendMessage(userText)
-                let aiMessage = ChatMessage(text: responseText, isUser: false)
+                // 調用更新後的 Service，注入 SwiftData 數據
+                let responseText = try await chatService.sendMessage(
+                    userText,
+                    latestMood: currentMood,
+                    petType: currentPetForm
+                )
                 
-                // 成功獲取回覆後，更新 UI 並解除 isLoading 鎖
+                let aiMessage = ChatMessage(text: responseText, isUser: false)
                 messages.append(aiMessage)
                 isLoading = false
             } catch {
-                // 捕捉錯誤，顯示 Alert 並解除鎖定以便使用者重試
                 errorMessage = error.localizedDescription
                 showErrorAlert = true
                 isLoading = false
@@ -171,4 +181,5 @@ struct ChatSheetView: View {
 
 #Preview {
     ChatSheetView()
+        .modelContainer(for: [MoodRecord.self, PetState.self], inMemory: true)
 }
