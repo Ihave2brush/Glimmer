@@ -7,11 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		3FC976762FC5520F0073D9A9 /* DEVELOPMENT_LOG.md in Resources */ = {isa = PBXBuildFile; fileRef = 3FC976752FC5520F0073D9A9 /* DEVELOPMENT_LOG.md */; };
 		3FE175CF2FC34F4300FDE840 /* GoogleGenerativeAI in Frameworks */ = {isa = PBXBuildFile; productRef = 3FE175CE2FC34F4300FDE840 /* GoogleGenerativeAI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		3F659CEE2FC2D99600E25926 /* Glimmer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Glimmer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3FC976752FC5520F0073D9A9 /* DEVELOPMENT_LOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = DEVELOPMENT_LOG.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -52,9 +54,7 @@
 			children = (
 				3F659CF02FC2D99600E25926 /* Glimmer */,
 				3F659CEF2FC2D99600E25926 /* Products */,
-				3F659CFC2FC2DA7900E25926 /* Models */,
-				3F659D002FC2DB2D00E25926 /* Managers */,
-				3F659D012FC2DB2D00E25926 /* Views */,
+				3FC976752FC5520F0073D9A9 /* DEVELOPMENT_LOG.md */,
 			);
 			sourceTree = "<group>";
 		};
@@ -64,27 +64,6 @@
 				3F659CEE2FC2D99600E25926 /* Glimmer.app */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		3F659CFC2FC2DA7900E25926 /* Models */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = Models;
-			sourceTree = "<group>";
-		};
-		3F659D002FC2DB2D00E25926 /* Managers */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = Managers;
-			sourceTree = "<group>";
-		};
-		3F659D012FC2DB2D00E25926 /* Views */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = Views;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -155,6 +134,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3FC976762FC5520F0073D9A9 /* DEVELOPMENT_LOG.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

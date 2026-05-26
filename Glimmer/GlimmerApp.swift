@@ -22,6 +22,6 @@ struct GlimmerApp: App {
                 }
         }
         // 配置 SwiftData ModelContainer
-        .modelContainer(for: [MoodRecord.self, MemoryAsset.self, PetState.self])
+        .modelContainer(for: [MoodRecord.self, MemoryAsset.self, PetState.self, MemoryCollection.self])
     }
 }
