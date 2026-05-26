@@ -62,6 +62,18 @@ struct MindfulPauseView: View {
                 mindfulnessActiveView
             }
         }
+        .onChange(of: selectedTab) { oldTab, newTab in
+            // 當切換到其他分頁時，主動停止所有正念活動 (iOS 17+ 語法)
+            if newTab != 1 {
+                cleanUpResources()
+                // 重置狀態回入口頁面
+                isMindfulnessStarted = false
+                isCountingDown = false
+                isEntryState = true
+                circleScale = 0.9
+                guidanceTitle = ""
+            }
+        }
         .onDisappear(perform: cleanUpResources)
         .navigationBarHidden(true)
     }

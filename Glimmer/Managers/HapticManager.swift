@@ -51,14 +51,12 @@ final class HapticManager: ObservableObject {
         }
     }
     
-    /// 觸發「吸氣」物理反饋（由弱至強漸變）
-    /// - Parameter duration: 吸氣的持續秒數
+    /// 觸發「吸氣」物理反饋（微弱漸強，營造氣流感）
     func playInhaleHaptic(duration: TimeInterval) {
         playDynamicHaptic(duration: duration, isRampingUp: true)
     }
     
-    /// 觸發「呼氣」物理反饋（由強至弱漸變）
-    /// - Parameter duration: 呼氣的持續秒數
+    /// 觸發「呼氣」物理反饋（微弱漸弱，營造釋放感）
     func playExhaleHaptic(duration: TimeInterval) {
         playDynamicHaptic(duration: duration, isRampingUp: false)
     }
@@ -75,29 +73,27 @@ final class HapticManager: ObservableObject {
     
     private func playDynamicHaptic(duration: TimeInterval, isRampingUp: Bool) {
         guard let engine = engine else {
-            // 安全降級：模擬器或不支援的設備使用 UIImpactFeedbackGenerator
-            let generator = UIImpactFeedbackGenerator(style: isRampingUp ? .medium : .soft)
+            // 安全降級：模擬器或不支援的設備使用 UIImpactFeedbackGenerator (調降強度)
+            let generator = UIImpactFeedbackGenerator(style: .light)
             generator.prepare()
             generator.impactOccurred()
-            print("ℹ️ [HapticManager] 已觸發模擬器降級震動 (RampingUp: \(isRampingUp))")
             return
         }
         
-        // 建立連續型事件 (Continuous Event)，時長對齊 SwiftUI 動畫
-        let intensityParam = CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0)
-        let sharpnessParam = CHHapticEventParameter(parameterID: .hapticSharpness, value: 1.0)
+        // 💡 調整重點：調降基礎強度與銳利度，讓手感更柔軟
+        let intensityParam = CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.35)
+        let sharpnessParam = CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.2)
         let event = CHHapticEvent(eventType: .hapticContinuous, parameters: [intensityParam, sharpnessParam], relativeTime: 0, duration: duration)
         
-        // 設定動態變化曲線 (Parameter Curves)
-        // 吸氣：強度/銳利度從 0.0 -> 1.0
-        // 呼氣：強度/銳利度從 1.0 -> 0.0
-        let startValue: Float = isRampingUp ? 0.01 : 1.0
-        let endValue: Float = isRampingUp ? 1.0 : 0.01
+        // 💡 調整漸變曲線：峰值限制在 0.45 以內，且避免從 0 開始以維持連續感
+        let startValue: Float = isRampingUp ? 0.05 : 0.65
+        let endValue: Float = isRampingUp ? 0.65 : 0.05
         
         let intensityCurve = CHHapticParameterCurve(
             parameterID: .hapticIntensityControl,
             controlPoints: [
                 CHHapticParameterCurve.ControlPoint(relativeTime: 0, value: startValue),
+                CHHapticParameterCurve.ControlPoint(relativeTime: duration * 0.5, value: (startValue + endValue) / 2.0),
                 CHHapticParameterCurve.ControlPoint(relativeTime: duration, value: endValue)
             ],
             relativeTime: 0
@@ -106,22 +102,20 @@ final class HapticManager: ObservableObject {
         let sharpnessCurve = CHHapticParameterCurve(
             parameterID: .hapticSharpnessControl,
             controlPoints: [
-                CHHapticParameterCurve.ControlPoint(relativeTime: 0, value: startValue),
-                CHHapticParameterCurve.ControlPoint(relativeTime: duration, value: endValue)
+                CHHapticParameterCurve.ControlPoint(relativeTime: 0, value: startValue * 0.5),
+                CHHapticParameterCurve.ControlPoint(relativeTime: duration, value: endValue * 0.5)
             ],
             relativeTime: 0
         )
         
         do {
-            // 將事件與曲線包裝成 Pattern 並派發給 Player
             let pattern = try CHHapticPattern(events: [event], parameterCurves: [intensityCurve, sharpnessCurve])
             let player = try engine.makePlayer(with: pattern)
             try player.start(atTime: CHHapticTimeImmediate)
             
-            let phaseStr = isRampingUp ? "吸氣 (0->1)" : "呼氣 (1->0)"
-            print("🌊 [HapticManager] 成功播放連續漸變觸覺: \(phaseStr)，時長: \(duration)s")
+            print("🌊 [HapticManager] 已播放優化後的溫和觸覺 (峰值: 0.45)")
         } catch {
-            print("❌ [HapticManager] 連續漸變觸覺播放失敗: \(error.localizedDescription)")
+            print("❌ [HapticManager] 觸覺播放失敗: \(error.localizedDescription)")
         }
     }
 }

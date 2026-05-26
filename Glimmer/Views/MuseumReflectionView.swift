@@ -33,7 +33,12 @@ struct MuseumReflectionView: View {
                 colors: [Color(red: 0.98, green: 0.96, blue: 1.0), Color(red: 1.0, green: 0.94, blue: 0.96)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
-            ).ignoresSafeArea()
+            )
+            .ignoresSafeArea()
+            .onTapGesture {
+                // 💡 核心防禦：釋放目前全域的第一響應者，安全滑暢地收起鍵盤
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
             
             // 💡 裝飾性柔光球
             GeometryReader { geometry in
@@ -44,6 +49,7 @@ struct MuseumReflectionView: View {
                     .offset(x: -100, y: 100)
             }
             .ignoresSafeArea()
+            .allowsHitTesting(false) // 確保不干擾點擊背景收起鍵盤
             
             VStack(spacing: 0) {
                 mainContentScroll
@@ -53,17 +59,6 @@ struct MuseumReflectionView: View {
         .navigationTitle("喚醒回憶")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("完成") {
-                    isInputFocused = false
-                }
-            }
-        }
-        .onTapGesture {
-            isInputFocused = false
-        }
         .task {
             await loadMainImage()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {

@@ -40,6 +40,7 @@ struct CompanionView: View {
                     chatButton.padding(.bottom, 30)
                 }
             }
+            .preferredColorScheme(.light)
             .navigationTitle("日常陪伴")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -280,7 +281,7 @@ struct CompanionView: View {
     }
 }
 
-// MARK: - SettingsView (保持不變)
+// MARK: - SettingsView
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("userName") private var userName: String = "使用者"
@@ -306,8 +307,14 @@ struct SettingsView: View {
                 }
                 Section(header: Text("通知提醒")) {
                     Toggle("每日陪伴提醒", isOn: $isNotificationEnabled)
+                        .onChange(of: isNotificationEnabled) { _, newValue in
+                            updateNotificationSchedule()
+                        }
                     if isNotificationEnabled {
                         DatePicker("提醒時間", selection: reminderTime, displayedComponents: .hourAndMinute)
+                            .onChange(of: reminderTimeInternal) { _, _ in
+                                updateNotificationSchedule()
+                            }
                     }
                 }
                 Section(header: Text("小寵物形態")) {
@@ -324,6 +331,17 @@ struct SettingsView: View {
                     Button("完成") { dismiss() }.fontWeight(.bold)
                 }
             }
+        }
+    }
+    
+    private func updateNotificationSchedule() {
+        if isNotificationEnabled {
+            let date = Date(timeIntervalSince1970: reminderTimeInternal)
+            NotificationManager.shared.scheduleDailyReminder(at: date)
+            print("🔔 [Settings] 已預約每日提醒：\(date.formatted(date: .omitted, time: .shortened))")
+        } else {
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["daily_reminder"])
+            print("🔕 [Settings] 已取消每日提醒")
         }
     }
 }
