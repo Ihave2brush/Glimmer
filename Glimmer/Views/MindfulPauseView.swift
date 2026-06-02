@@ -9,6 +9,7 @@ import SwiftUI
 import SwiftData
 import CoreHaptics
 import GlimmerCoreEngine
+import WatchConnectivity
 
 /// 正念暫停視圖：森林療癒系沉浸式介面
 struct MindfulPauseView: View {
@@ -70,6 +71,10 @@ struct MindfulPauseView: View {
     private let sageGreen = Color(red: 0.45, green: 0.55, blue: 0.48)
     private let mintLight = Color(red: 0.6, green: 0.8, blue: 0.65)
     private let warmSunlight = Color(red: 0.95, green: 0.9, blue: 0.6)
+    
+    // 🦋 蝴蝶拍拍專屬顏色
+    private let deepOceanBlue = Color(red: 0.05, green: 0.15, blue: 0.3)
+    private let butterflyBlue = Color(red: 0.4, green: 0.7, blue: 1.0)
 
     var body: some View {
         ZStack {
@@ -131,9 +136,26 @@ extension MindfulPauseView {
     
     private var backgroundLayer: some View {
         ZStack {
-            LinearGradient(colors: [forestGreen, sageGreen], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
-            Circle().fill(mintLight.opacity(0.35)).frame(width: 450).blur(radius: 75).offset(blobOffset1).scaleEffect(blobScale)
-            Circle().fill(warmSunlight.opacity(0.25)).frame(width: 400).blur(radius: 80).offset(blobOffset2).scaleEffect(1.2 - (blobScale - 1.0))
+            // 根據模式切換底色
+            LinearGradient(
+                colors: selectedMode == .breathing ? [forestGreen, sageGreen] : [deepOceanBlue, Color.black],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ).ignoresSafeArea()
+            
+            Circle()
+                .fill((selectedMode == .breathing ? mintLight : butterflyBlue).opacity(0.35))
+                .frame(width: 450)
+                .blur(radius: 75)
+                .offset(blobOffset1)
+                .scaleEffect(blobScale)
+            
+            Circle()
+                .fill((selectedMode == .breathing ? warmSunlight : Color.blue).opacity(0.25))
+                .frame(width: 400)
+                .blur(radius: 80)
+                .offset(blobOffset2)
+                .scaleEffect(1.2 - (blobScale - 1.0))
         }
         .ignoresSafeArea()
         .onAppear(perform: startBackgroundFlow)
@@ -176,8 +198,8 @@ extension MindfulPauseView {
                     VStack(spacing: 30) {
                         Image(systemName: mode.icon)
                             .font(.system(size: 80))
-                            .foregroundColor(mintLight)
-                            .shadow(radius: 10)
+                            .foregroundColor(mode == .butterflyTap ? butterflyBlue : mintLight)
+                            .shadow(color: mode == .butterflyTap ? butterflyBlue.opacity(0.5) : Color.clear, radius: 10)
                             .frame(height: 120)
                         
                         VStack(spacing: 12) {
@@ -212,7 +234,7 @@ extension MindfulPauseView {
     private var countdownView: some View {
         Text("\(countdownRemaining)")
             .font(.system(size: 140, weight: .black, design: .rounded))
-            .foregroundColor(mintLight.opacity(0.9))
+            .foregroundColor((selectedMode == .breathing ? mintLight : butterflyBlue).opacity(0.9))
             .id(countdownRemaining)
             .transition(.asymmetric(
                 insertion: .scale(scale: 1.5).combined(with: .opacity).animation(.spring(response: 0.6, dampingFraction: 0.7)),
@@ -239,12 +261,19 @@ extension MindfulPauseView {
             
             // B. 解耦後的核心光圈：由 circleScale 等狀態獨立驅動
             ZStack {
-                Circle().fill(mintLight.opacity(0.2)).frame(width: 280).blur(radius: circleBlur).scaleEffect(circleScale * 1.4)
-                Circle().stroke(LinearGradient(colors: [.white.opacity(0.6), mintLight.opacity(0.3)], startPoint: .top, endPoint: .bottom), lineWidth: 2).frame(width: 200).blur(radius: 2).scaleEffect(circleScale * 1.1)
-                Circle().fill(.ultraThinMaterial).frame(width: 140).overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 0.5)).shadow(color: mintLight.opacity(0.3), radius: 20).scaleEffect(circleScale)
-                Circle().fill(Color.white).frame(width: 8, height: 8).blur(radius: 2).opacity(auraOpacity)
+                let activeColor = selectedMode == .breathing ? mintLight : butterflyBlue
+                
+                Circle().fill(activeColor.opacity(0.2)).frame(width: 280).blur(radius: circleBlur).scaleEffect(circleScale * 1.4)
+                Circle().stroke(LinearGradient(colors: [.white.opacity(0.6), activeColor.opacity(0.3)], startPoint: .top, endPoint: .bottom), lineWidth: 2).frame(width: 200).blur(radius: 2).scaleEffect(circleScale * 1.1)
+                Circle().fill(.ultraThinMaterial).frame(width: 140).overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 0.5)).shadow(color: activeColor.opacity(0.3), radius: 20).scaleEffect(circleScale)
+                
+                if selectedMode == .breathing {
+                    Circle().fill(Color.white).frame(width: 8, height: 8).blur(radius: 2).opacity(auraOpacity)
+                } else {
+                    Circle().fill(Color.white).frame(width: 12, height: 12).blur(radius: 3).opacity(auraOpacity)
+                }
             }
-            .offset(x: selectedMode == .butterflyTap ? (nextIsInhaling ? -15 : 15) : 0) // 蝴蝶拍拍時左右晃動
+            // 移除 offset 偏移，讓圓圈保持置中
             
             Spacer()
             
@@ -272,6 +301,24 @@ extension MindfulPauseView {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         withAnimation { isEntryState = false; isCountingDown = true; countdownRemaining = 3 }
         
+        // 🚀 提前通知手錶：倒數開始時即嘗試喚醒並切換模式
+        if selectedMode == .butterflyTap {
+            let session = WCSession.default
+            if session.activationState == .activated {
+                let statusMsg = ["status": "enterButterflyMode"]
+                
+                // A. 嘗試即時喚醒
+                if session.isReachable {
+                    session.sendMessage(statusMsg, replyHandler: nil, errorHandler: nil)
+                }
+                
+                // B. 強制背景喚醒佇列 (這才是解決手錶 App 沒開的關鍵)
+                session.transferUserInfo(statusMsg)
+            } else {
+                WCSession.default.activate()
+            }
+        }
+        
         countdownTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
             DispatchQueue.main.async {
                 if countdownRemaining > 1 {
@@ -280,16 +327,18 @@ extension MindfulPauseView {
                 } else {
                     countdownTimer?.invalidate(); countdownTimer = nil
                     
-                    // 💡 預先設定第一輪吸氣文字，確保進入瞬間不閃爍
-                    guidanceTitle = "慢慢吸氣..."
-                    guidanceSubTitle = "感受胸腔與自然的連結"
+                    // 💡 預先設定第一輪吸氣文字
+                    guidanceTitle = selectedMode == .breathing ? "慢慢吸氣..." : "準備開始"
+                    guidanceSubTitle = selectedMode == .breathing ? "感受胸腔與自然的連結" : "感受雙手的溫柔節奏"
                     
                     UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
                     withAnimation(.easeInOut(duration: 1.0)) { isCountingDown = false; isMindfulnessStarted = true }
                     
                     // 啟動首輪吸氣動畫
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                        triggerBreatheStep(inhaling: true)
+                        if selectedMode == .breathing {
+                            triggerBreatheStep(inhaling: true)
+                        }
                         startBreathingEngine()
                     }
                 }
@@ -301,7 +350,7 @@ extension MindfulPauseView {
         nextIsInhaling = false // 下一輪為呼氣
         
         // 根據模式設定循環時間
-        let interval = selectedMode == .breathing ? cycleDuration : 1.5 // 蝴蝶拍拍頻率較快
+        let interval = selectedMode == .breathing ? cycleDuration : 2.0 // 蝴蝶拍拍頻率放慢至 2.0 秒一次拍打
         
         breathingTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
             DispatchQueue.main.async {
@@ -342,25 +391,37 @@ extension MindfulPauseView {
         
         let cycle = isLeft ? 0.0 : 0.5
         
-        // 1. 觸發底層硬體通訊 (含 iPhone 補償震動)
+        // 1. 觸發底層硬體通訊
+        // GlimmerWatchConnectManager 內部現在會自動判斷：
+        // cycle == 0.0 時 iPhone 震動，0.5 時僅發送指令給 Watch
         try? GlimmerWatchConnectManager.shared.triggerBilateralHapticStimulation(cycle: cycle)
         
-        // 2. 視覺回饋：左右偏移
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
-            circleScale = 1.1
-            circleBlur = 30
-            auraOpacity = 0.7
-        }
-        
-        // 快速彈回原位
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            withAnimation(.spring()) {
-                circleScale = 1.0
+        // 2. 視覺回饋：脈動效果 (同步物理震動位置)
+        // 🚀 邏輯修正：當 isLeft 為真時手機端才跳動，為假時則不跳動（留給手錶跳動）
+        if isLeft {
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
+                circleScale = 1.2
+                auraOpacity = 0.9
+            }
+            
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                withAnimation(.spring()) {
+                    circleScale = 1.0
+                    auraOpacity = 0.5
+                }
             }
         }
     }
     
     private func endSessionAndReturn() {
+        // 通知手錶退出模式
+        if selectedMode == .butterflyTap {
+            let session = WCSession.default
+            if session.activationState == .activated {
+                session.sendMessage(["status": "exitMode"], replyHandler: nil, errorHandler: nil)
+            }
+        }
+        
         cleanUpResources()
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {

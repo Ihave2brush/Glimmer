@@ -61,45 +61,33 @@
 
 ---
 
-## 💎 階段四：核心引擎與感知進化 (GlimmerCore & Sensory Evolution)
-### **2026-06-02 | 底層架構解耦與雙側刺激實作**
-- **GlimmerCoreEngine 本地框架建置**:
-    - **技術內容**: 建立獨立的 Swift Package 用於處理底層演算與硬體通訊。
-    - **實現細節**: 
-        - 整合 **AudioKit**, **DynamicColor**, **SwiftDate** 等三方套件於底層引擎.
-        - **GlimmerHealthManager**: 實作 HealthKit 異步查詢管線，精準捕捉 10 分鐘內的 HR (心率) 與 HRV (心率變異度) 數據。
-        - **GlimmerWatchConnectManager**: 建立 WCSession 防禦性通訊機制，支援 iPhone 與 Apple Watch 的即時指令交換。
-- **正念暫停 2.0 - 蝴蝶拍拍 (Butterfly Tap)**:
-    - **實現內容**: 實作「雙側刺激」安撫系統。
-    - **技術細節**: 
-        - 擴展 `MindfulMode` 狀態機，支援「呼吸」與「蝴蝶拍拍」雙模式切換。
-        - 實作 **Matched Geometry Effect** 模式切換器，達成流暢的 UI 轉場。
-        - **跨裝置觸覺映射**: 在蝴蝶拍拍模式下，引擎會根據拍打週期同步發送 Haptic 指令至 Watch，並在 iPhone 端提供左右偏移的視覺震盪回饋。
-
----
-
-## ⌚ WatchOS 療癒同步與蝴蝶拍拍實作 (WatchOS Integration)
-### **2026-06-02 | 跨裝置感知同步與平台隔離工程**
-- **WatchOS 核心構建**:
-    - **技術內容**: 建立獨立的 WatchOS Target 並實作 WCSession 監聽機制。
-    - **實現細節**: 
-        - **WatchHapticReceiverManager**: 實作 `@MainActor` 標記的通訊管理員，精準接收 iPhone 的狀態切換 (`enterButterflyMode`) 與物理脈衝指令 (`butterflyTap`)。
-        - **WatchMainView**: 實作雙模式 UI。`.idle` 模式顯示靜態微光；`.butterflyTap` 模式透過 `TimelineView` 與 `Canvas` 渲染高效能的動態水波紋光圈。
-- **GlimmerCoreEngine 跨平台編譯防禦**:
-    - **挑戰**: 遇到 AudioKit 在 watchOS 平台因 `AudioToolbox` 缺失導致的編譯錯誤。
+## ⌚ 階段四：WatchOS 雙側刺激與感知同步 (WatchOS Integration)
+### **2026-06-02 | 跨裝置療癒工程與物理映射**
+- **蝴蝶拍拍 (Butterfly Tap) 核心實作**:
+    - **物理位置映射**: 
+        - 實作精準的雙側刺激邏輯：**左側**由 iPhone (左肩) 負責震動與 UI 脈衝；**右側**由 Apple Watch (右肩) 負責物理脈衝與同步動畫。
+        - 節奏優化：將拍打週期放慢至 **2.0 秒**，提供更深層的神經安定感。
+    - **背景執行與喚醒防禦**:
+        - **Workout Session 整合**: 於 Watch 端自動管理 `HKWorkoutSession`，獲取背景持續震動的系統特許權。
+        - **提前預熱機制**: iPhone 於倒數 3 秒即發送 `transferUserInfo` 與 `sendMessage` 雙路徑指令，大幅提升手錶從休眠中喚醒的成功率。
+    - **視覺語法對齊**:
+        - 全面導入「深海藍」視覺主題，區隔呼吸模式的綠色。
+        - 雙端同步使用 `ultraThinMaterial` 毛玻璃底座與彈簧動畫 (Spring Animation) 圓圈脈衝。
+- **GlimmerCoreEngine 平台隔離修復**:
+    - **技術挑戰**: AudioKit 在 watchOS 因 `AudioToolbox` 缺失導致編譯崩潰。
     - **解決方案**: 
-        - 優化 `Package.swift`：使用 `.when(platforms: [.iOS])` 限制 AudioKit 載入範圍。
-        - 代碼級隔離：在底層引擎中全面導入 `#if os(iOS)` 與 `canImport(UIKit)` 條件編譯，確保手錶端編譯路徑 100% 乾淨。
-- **專案結構優化**:
-    - 解決了 Xcode 16 `PBXFileSystemSynchronizedRootGroup` 帶來的路徑衝突問題。
-    - 補齊了手錶端必要的 `Info.plist` 與 `Entitlements` 配置。
+        - 於 `Package.swift` 使用 `.when(platforms: [.iOS])` 進行相依性限縮。
+        - 在 `GlimmerWatchConnectManager` 與 `GlimmerCore` 中實作 `#if os(iOS)` 條件編譯，達成 100% 的平台代碼隔離。
+- **系統穩定性優化**:
+    - 修正了 `WCSession` 在背景回呼時因 MainActor 隔離導致的 iPhone 閃退問題 (SIGTRAP)。
+    - 導入冗餘發送機制，確保即便首封「進入模式」指令遺失，手錶也會在收到拍打動作時自動補全狀態切換。
 
 ---
 
 ## 🚀 未來展望 (Next Steps)
-1. **Edge AI 影像分析**: 導入 **Vision 框架** 離線辨識相片內容，達成「看到寵物照片自動提問寵物話題」的智慧引導。
-2. **視覺動效升級**: 提升寵物呼吸動畫的自然度，並加入更多粒子特效。
-3. **數據統計與視覺化**: 建立長期心情軌跡圖表。
+1. **Edge AI 影像分析**: 導入 **Vision 框架** 離線辨識相片內容。
+2. **數據統計與視覺化**: 建立長期心情軌跡圖表與 HRV 相關性分析。
+3. **通知系統強化**: 利用通知喚醒機制進一步提升手錶端點亮螢幕的自動化程度。
 
 ---
 *本文件由 Gemini CLI 自動整理生成，持續紀錄 Glimmer 的成長路徑。*

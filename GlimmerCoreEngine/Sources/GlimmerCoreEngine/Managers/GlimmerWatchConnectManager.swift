@@ -27,28 +27,40 @@ public final class GlimmerWatchConnectManager: NSObject, ObservableObject {
     /// 觸發蝴蝶拍拍 (Bilateral Haptic Stimulation)
     /// - Parameter cycle: 目前呼吸/拍動的進度 (0.0 ~ 1.0)
     public func triggerBilateralHapticStimulation(cycle: Double) throws {
-        // 1. 檢查連線防禦
-        guard WCSession.default.isReachable else {
-            self.isWatchReachable = false
-            throw GlimmerCoreError.watchNotReachable
-        }
-        self.isWatchReachable = true
+        let session = WCSession.default
         
-        // 2. 發送指令給 watchOS
+        // 1. 基礎檢查：Session 必須激活
+        guard session.activationState == .activated else {
+            self.isWatchReachable = false
+            return 
+        }
+        
+        // 2. 準備訊息
         let message: [String: Any] = [
             "action": "butterflyTap",
             "cycle": cycle,
             "timestamp": Date().timeIntervalSince1970
         ]
         
-        WCSession.default.sendMessage(message, replyHandler: nil) { error in
-            print("⚠️ [WatchConnect] 訊息發送失敗: \(error.localizedDescription)")
+        // 3. 安全發送：只有在可達時才使用即時訊息，否則使用背景傳輸
+        if session.isReachable {
+            self.isWatchReachable = true
+            session.sendMessage(message, replyHandler: nil) { error in
+                print("⚠️ [WatchConnect] 即時訊息發送失敗 (可能轉背景): \(error.localizedDescription)")
+                // 即時訊息失敗時，自動降級為背景傳輸，確保手錶遲早會收到
+                session.transferUserInfo(message)
+            }
+        } else {
+            self.isWatchReachable = false
+            // 🚀 關鍵修復：手錶 App 未開啟時，改用 transferUserInfo
+            // 這不會導致 iPhone 閃退，且系統會保證在手錶 App 啟動時送達
+            session.transferUserInfo(message)
         }
         
-        // 3. iPhone 本地端觸覺補償 (模擬左右拍打)
-        // 當 cycle 為 0.0 (左拍) 或 0.5 (右拍) 時觸發
+        // 4. iPhone 本地端觸覺補償
         #if os(iOS)
-        if cycle == 0.0 || cycle == 0.5 {
+        // 🚀 邏輯修正：只有在 cycle 為 0.0 (代表左側) 時，iPhone 才震動
+        if cycle == 0.0 {
             impactGenerator.prepare()
             impactGenerator.impactOccurred()
         }
