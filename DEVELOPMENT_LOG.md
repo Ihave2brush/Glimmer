@@ -61,12 +61,12 @@
 
 ---
 
-## 💎 階段四：核心引擎與感官進化 (GlimmerCore & Sensory Evolution)
+## 💎 階段四：核心引擎與感知進化 (GlimmerCore & Sensory Evolution)
 ### **2026-06-02 | 底層架構解耦與雙側刺激實作**
-- **[New] GlimmerCoreEngine 本地框架建置**:
+- **GlimmerCoreEngine 本地框架建置**:
     - **技術內容**: 建立獨立的 Swift Package 用於處理底層演算與硬體通訊。
     - **實現細節**: 
-        - 整合 **AudioKit**, **DynamicColor**, **SwiftDate** 等三方套件於底層引擎。
+        - 整合 **AudioKit**, **DynamicColor**, **SwiftDate** 等三方套件於底層引擎.
         - **GlimmerHealthManager**: 實作 HealthKit 異步查詢管線，精準捕捉 10 分鐘內的 HR (心率) 與 HRV (心率變異度) 數據。
         - **GlimmerWatchConnectManager**: 建立 WCSession 防禦性通訊機制，支援 iPhone 與 Apple Watch 的即時指令交換。
 - **正念暫停 2.0 - 蝴蝶拍拍 (Butterfly Tap)**:
@@ -78,14 +78,24 @@
 
 ---
 
-## 🛠️ 系統深度拋光 (Optimization & Polish)
-### **2026-06-02 | 最新優化紀錄**
-- **1. 引擎自動校驗**: 於 App 啟動時自動執行 `GlimmerCore.testEngine()`，確保所有編譯連結符號正常，避免運行時崩潰。
-- **2. 視覺動效升級**: 為正念光圈添加根據模式動態調整的節奏感（呼吸模式較平緩，拍拍模式較具節奏感）。
-- **3. 專案結構健康化**: 正式將 `GlimmerCoreEngine` 掛載至主專案 Targets，並完成 Framework 連結配置。
+## ⌚ WatchOS 療癒同步與蝴蝶拍拍實作 (WatchOS Integration)
+### **2026-06-02 | 跨裝置感知同步與平台隔離工程**
+- **WatchOS 核心構建**:
+    - **技術內容**: 建立獨立的 WatchOS Target 並實作 WCSession 監聽機制。
+    - **實現細節**: 
+        - **WatchHapticReceiverManager**: 實作 `@MainActor` 標記的通訊管理員，精準接收 iPhone 的狀態切換 (`enterButterflyMode`) 與物理脈衝指令 (`butterflyTap`)。
+        - **WatchMainView**: 實作雙模式 UI。`.idle` 模式顯示靜態微光；`.butterflyTap` 模式透過 `TimelineView` 與 `Canvas` 渲染高效能的動態水波紋光圈。
+- **GlimmerCoreEngine 跨平台編譯防禦**:
+    - **挑戰**: 遇到 AudioKit 在 watchOS 平台因 `AudioToolbox` 缺失導致的編譯錯誤。
+    - **解決方案**: 
+        - 優化 `Package.swift`：使用 `.when(platforms: [.iOS])` 限制 AudioKit 載入範圍。
+        - 代碼級隔離：在底層引擎中全面導入 `#if os(iOS)` 與 `canImport(UIKit)` 條件編譯，確保手錶端編譯路徑 100% 乾淨。
+- **專案結構優化**:
+    - 解決了 Xcode 16 `PBXFileSystemSynchronizedRootGroup` 帶來的路徑衝突問題。
+    - 補齊了手錶端必要的 `Info.plist` 與 `Entitlements` 配置。
 
 ---
-*本文件由 Gemini CLI 自動整理生成，持續紀錄 Glimmer 的成長路徑。*
+
 ## 🚀 未來展望 (Next Steps)
 1. **Edge AI 影像分析**: 導入 **Vision 框架** 離線辨識相片內容，達成「看到寵物照片自動提問寵物話題」的智慧引導。
 2. **視覺動效升級**: 提升寵物呼吸動畫的自然度，並加入更多粒子特效。

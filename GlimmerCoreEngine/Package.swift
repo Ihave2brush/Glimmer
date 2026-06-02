@@ -21,7 +21,7 @@ let package = Package(
         .target(
             name: "GlimmerCoreEngine",
             dependencies: [
-                "AudioKit",
+                .product(name: "AudioKit", package: "AudioKit", condition: .when(platforms: [.iOS])),
                 "SwiftDate",
                 "DynamicColor"
             ]

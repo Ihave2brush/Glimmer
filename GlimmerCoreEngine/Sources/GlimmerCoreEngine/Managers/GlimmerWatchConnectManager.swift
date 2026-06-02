@@ -1,6 +1,8 @@
 import Foundation
 import WatchConnectivity
+#if os(iOS)
 import UIKit
+#endif
 
 /// 負責 iPhone 與 Apple Watch 溝通與觸覺回饋的單例管理員
 @MainActor
@@ -10,7 +12,9 @@ public final class GlimmerWatchConnectManager: NSObject, ObservableObject {
     /// 監控 Apple Watch 是否處於可連線狀態
     @Published public var isWatchReachable: Bool = false
     
+    #if os(iOS)
     private let impactGenerator = UIImpactFeedbackGenerator(style: .medium)
+    #endif
     
     private override init() {
         super.init()
@@ -43,21 +47,24 @@ public final class GlimmerWatchConnectManager: NSObject, ObservableObject {
         
         // 3. iPhone 本地端觸覺補償 (模擬左右拍打)
         // 當 cycle 為 0.0 (左拍) 或 0.5 (右拍) 時觸發
+        #if os(iOS)
         if cycle == 0.0 || cycle == 0.5 {
             impactGenerator.prepare()
             impactGenerator.impactOccurred()
         }
+        #endif
     }
 }
 
 // MARK: - WCSessionDelegate
 extension GlimmerWatchConnectManager: WCSessionDelegate {
     public func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        DispatchQueue.main.async {
+        Task { @MainActor in
             self.isWatchReachable = session.isReachable
         }
     }
     
+    #if os(iOS)
     public func sessionDidBecomeInactive(_ session: WCSession) {
         // iPhone 端專用方法
     }
@@ -66,9 +73,10 @@ extension GlimmerWatchConnectManager: WCSessionDelegate {
         // iPhone 端專用方法，結束後重新啟動以支援 Target 切換
         WCSession.default.activate()
     }
+    #endif
     
     public func sessionReachabilityDidChange(_ session: WCSession) {
-        DispatchQueue.main.async {
+        Task { @MainActor in
             self.isWatchReachable = session.isReachable
         }
     }
