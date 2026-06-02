@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import GlimmerCoreEngine
 
 struct ContentView: View {
     var body: some View {
@@ -16,6 +17,9 @@ struct ContentView: View {
             Text("Hello, world!")
         }
         .padding()
+        .onAppear {
+            GlimmerCore.testEngine()
+        }
     }
 }
 

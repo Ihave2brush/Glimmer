@@ -8,6 +8,7 @@
 import SwiftUI
 import SwiftData
 import CoreHaptics
+import GlimmerCoreEngine
 
 /// 正念暫停視圖：森林療癒系沉浸式介面
 struct MindfulPauseView: View {
@@ -18,6 +19,27 @@ struct MindfulPauseView: View {
     // MARK: - 狀態管理 (已解耦)
     
     // 1. 流程狀態
+    enum MindfulMode: String, CaseIterable {
+        case breathing = "正念呼吸"
+        case butterflyTap = "蝴蝶拍拍"
+        
+        var icon: String {
+            switch self {
+            case .breathing: return "wind"
+            case .butterflyTap: return "hand.raised.fill"
+            }
+        }
+        
+        var description: String {
+            switch self {
+            case .breathing: return "找回內心的平靜節奏"
+            case .butterflyTap: return "透過雙側刺激安撫神經系統"
+            }
+        }
+    }
+    
+    @State private var selectedMode: MindfulMode = .breathing
+    @Namespace private var modeNamespace
     @State private var isEntryState = true
     @State private var isCountingDown = false
     @State private var countdownRemaining = 3
@@ -118,16 +140,71 @@ extension MindfulPauseView {
     }
     
     private var entryView: some View {
-        VStack(spacing: 30) {
-            Image(systemName: "leaf.fill").font(.system(size: 80)).foregroundColor(mintLight).shadow(radius: 10)
-            VStack(spacing: 12) {
-                Text("正念暫停").font(.system(size: 32, weight: .bold, design: .rounded)).foregroundColor(.white)
-                Text("找一個舒服的姿勢，我們即將開始...").font(.system(size: 16, weight: .light, design: .rounded)).foregroundColor(.white.opacity(0.8))
+        VStack(spacing: 0) {
+            // 1. 頂部小尺寸模式選擇器
+            HStack(spacing: 0) {
+                ForEach(MindfulMode.allCases, id: \.self) { mode in
+                    Button {
+                        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                            selectedMode = mode
+                        }
+                    } label: {
+                        Text(mode.rawValue)
+                            .font(.system(size: 14, weight: .medium, design: .rounded))
+                            .padding(.vertical, 8)
+                            .padding(.horizontal, 20)
+                            .background(
+                                ZStack {
+                                    if selectedMode == mode {
+                                        Capsule()
+                                            .fill(Color.white.opacity(0.2))
+                                            .matchedGeometryEffect(id: "modeTab", in: modeNamespace)
+                                    }
+                                }
+                            )
+                            .foregroundColor(selectedMode == mode ? .white : .white.opacity(0.6))
+                    }
+                }
             }
-            Button(action: startCountdownCeremony) {
-                Text("開始正念").font(.headline).foregroundColor(forestGreen).padding(.vertical, 16).padding(.horizontal, 60).background(Capsule().fill(Color.white))
-            }
+            .padding(4)
+            .background(Capsule().fill(Color.black.opacity(0.15)))
             .padding(.top, 20)
+            
+            // 2. 可滑動切換的內容區域
+            TabView(selection: $selectedMode) {
+                ForEach(MindfulMode.allCases, id: \.self) { mode in
+                    VStack(spacing: 30) {
+                        Image(systemName: mode.icon)
+                            .font(.system(size: 80))
+                            .foregroundColor(mintLight)
+                            .shadow(radius: 10)
+                            .frame(height: 120)
+                        
+                        VStack(spacing: 12) {
+                            Text(mode.rawValue)
+                                .font(.system(size: 32, weight: .bold, design: .rounded))
+                                .foregroundColor(.white)
+                            Text(mode.description)
+                                .font(.system(size: 16, weight: .light, design: .rounded))
+                                .foregroundColor(.white.opacity(0.8))
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 40)
+                        }
+                        
+                        Button(action: startCountdownCeremony) {
+                            Text("開始")
+                                .font(.headline)
+                                .foregroundColor(forestGreen)
+                                .padding(.vertical, 16)
+                                .padding(.horizontal, 80)
+                                .background(Capsule().fill(Color.white))
+                        }
+                        .padding(.top, 20)
+                    }
+                    .tag(mode)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never)) // 隱藏分頁點，讓視覺更乾淨
         }
         .transition(.opacity.combined(with: .scale))
     }
@@ -167,6 +244,7 @@ extension MindfulPauseView {
                 Circle().fill(.ultraThinMaterial).frame(width: 140).overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 0.5)).shadow(color: mintLight.opacity(0.3), radius: 20).scaleEffect(circleScale)
                 Circle().fill(Color.white).frame(width: 8, height: 8).blur(radius: 2).opacity(auraOpacity)
             }
+            .offset(x: selectedMode == .butterflyTap ? (nextIsInhaling ? -15 : 15) : 0) // 蝴蝶拍拍時左右晃動
             
             Spacer()
             
@@ -221,32 +299,64 @@ extension MindfulPauseView {
     
     private func startBreathingEngine() {
         nextIsInhaling = false // 下一輪為呼氣
-        breathingTimer = Timer.scheduledTimer(withTimeInterval: cycleDuration, repeats: true) { _ in
+        
+        // 根據模式設定循環時間
+        let interval = selectedMode == .breathing ? cycleDuration : 1.5 // 蝴蝶拍拍頻率較快
+        
+        breathingTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
             DispatchQueue.main.async {
-                triggerBreatheStep(inhaling: nextIsInhaling)
-                nextIsInhaling.toggle()
+                if selectedMode == .breathing {
+                    triggerBreatheStep(inhaling: nextIsInhaling)
+                    nextIsInhaling.toggle()
+                } else {
+                    // 蝴蝶拍拍邏輯：切換左右
+                    triggerButterflyStep(isLeft: nextIsInhaling)
+                    nextIsInhaling.toggle()
+                }
             }
         }
     }
     
-    /// 💡 核心：解耦後的步驟觸發器
+    /// 💡 核心：解耦後的步驟觸發器 - 正念呼吸
     private func triggerBreatheStep(inhaling: Bool) {
-        // 1. 同步更換文字 (瞬時)
         guidanceTitle = inhaling ? "慢慢吸氣..." : "緩緩吐氣..."
         guidanceSubTitle = inhaling ? "感受胸腔與自然的連結" : "釋放所有的數位焦慮"
         
-        // 2. 同步啟動動畫 (平滑)
         withAnimation(.easeInOut(duration: cycleDuration)) {
             circleScale = inhaling ? 1.3 : 0.9
             circleBlur = inhaling ? 40 : 20
             auraOpacity = inhaling ? 0.8 : 0.4
         }
         
-        // 3. 同步啟動觸覺
         if inhaling {
             HapticManager.shared.playInhaleHaptic(duration: cycleDuration)
         } else {
             HapticManager.shared.playExhaleHaptic(duration: cycleDuration)
+        }
+    }
+    
+    /// 💡 核心：解耦後的步驟觸發器 - 蝴蝶拍拍
+    private func triggerButterflyStep(isLeft: Bool) {
+        guidanceTitle = isLeft ? "左側拍打" : "右側拍打"
+        guidanceSubTitle = "閉上眼，感受節奏在雙肩律動"
+        
+        let cycle = isLeft ? 0.0 : 0.5
+        
+        // 1. 觸發底層硬體通訊 (含 iPhone 補償震動)
+        try? GlimmerWatchConnectManager.shared.triggerBilateralHapticStimulation(cycle: cycle)
+        
+        // 2. 視覺回饋：左右偏移
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
+            circleScale = 1.1
+            circleBlur = 30
+            auraOpacity = 0.7
+        }
+        
+        // 快速彈回原位
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            withAnimation(.spring()) {
+                circleScale = 1.0
+            }
         }
     }
     

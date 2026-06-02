@@ -61,35 +61,31 @@
 
 ---
 
-## 🛠️ 系統深度拋光 (Optimization & Polish)
-### **2026-05-26 | 今日優化工程紀錄**
-- **1. 鍵盤互動美學**: 
-    - 移除了原生中文輸入法上方突兀的「完成」工具列。
-    - 實作全域「空白處觸控收網」機制，確保打字環境純淨無干擾。
-- **2. 觸控響應修復**: 
-    - 解決了幻燈片卡片因 Cross-fade 動畫導致的「點擊死鎖」。
-    - 為卡片添加 `.contentShape(Rectangle())` 與遮罩 `.allowsHitTesting(false)`，確保 100% 點擊穿透率。
-- **3. 通知系統重連**: 
-    - 修正了設定頁面與 `NotificationManager` 的邏輯斷層，現在設定時間與開關會即時觸發 `UNCalendarNotificationTrigger` 的重新排程。
-- **4. 導覽體驗優化**: 
-    - 實作「實時捕捉跳轉防禦」，確保使用者在幻燈片點擊進去後看到的照片，絕對是點擊當下看到的那一張，消除了 3 秒時間差導致的錯位感。
-- **5. 視覺標準鎖定**: 
-    - 鎖定「日常陪伴」頁面為 **Light Mode**，解決深色模式下漸層背景渲染失效的美學瑕疵。
-- **6. 結構性健康檢查**:
-    - **模型註冊**: 於 `GlimmerApp.swift` 正式註冊 `MemoryCollection` 於 SwiftData 容器中，確保運行時數據安全。
-    - **路徑清理**: 移除 `.xcodeproj` 內部的異常原始碼檔案，並清理 Xcode Navigator 中的幽靈紅色引用，確保專案結構符合工業標準。
-    
-- **7. 全域防禦性系統與引導邏輯 (Defensive Alerts)**:
-    - **[7f3a2b1] 韌性工程實作**: 
-        - 實作「微光訊號暫時迷航」: 當 Gemini API 失敗時，自動引導使用者降級至本地「正念暫停」功能，達成情緒流動不中斷。
-        - 實作「牽手訊號中斷」: 針對 Apple Watch 斷連提供系統設定導航與手機端備援練習路徑。
-        - 實作「時光博物館鑰匙」: 強化 PhotoKit 權限遭拒後的防禦 Alert 與 Fallback UI 遮罩，徹底消除白屏風險。
-    - **[9cc41d2] 技術實作細節**: 
-        - 利用 SwiftData 的 `@Transient` 屬性管理彈窗狀態，達成跨視圖共用且零存儲負擔。
-        - 透過 `View Extension` 封裝全域引導文案，維持視圖程式碼的純淨與可讀性。
+## 💎 階段四：核心引擎與感官進化 (GlimmerCore & Sensory Evolution)
+### **2026-06-02 | 底層架構解耦與雙側刺激實作**
+- **[New] GlimmerCoreEngine 本地框架建置**:
+    - **技術內容**: 建立獨立的 Swift Package 用於處理底層演算與硬體通訊。
+    - **實現細節**: 
+        - 整合 **AudioKit**, **DynamicColor**, **SwiftDate** 等三方套件於底層引擎。
+        - **GlimmerHealthManager**: 實作 HealthKit 異步查詢管線，精準捕捉 10 分鐘內的 HR (心率) 與 HRV (心率變異度) 數據。
+        - **GlimmerWatchConnectManager**: 建立 WCSession 防禦性通訊機制，支援 iPhone 與 Apple Watch 的即時指令交換。
+- **正念暫停 2.0 - 蝴蝶拍拍 (Butterfly Tap)**:
+    - **實現內容**: 實作「雙側刺激」安撫系統。
+    - **技術細節**: 
+        - 擴展 `MindfulMode` 狀態機，支援「呼吸」與「蝴蝶拍拍」雙模式切換。
+        - 實作 **Matched Geometry Effect** 模式切換器，達成流暢的 UI 轉場。
+        - **跨裝置觸覺映射**: 在蝴蝶拍拍模式下，引擎會根據拍打週期同步發送 Haptic 指令至 Watch，並在 iPhone 端提供左右偏移的視覺震盪回饋。
 
 ---
 
+## 🛠️ 系統深度拋光 (Optimization & Polish)
+### **2026-06-02 | 最新優化紀錄**
+- **1. 引擎自動校驗**: 於 App 啟動時自動執行 `GlimmerCore.testEngine()`，確保所有編譯連結符號正常，避免運行時崩潰。
+- **2. 視覺動效升級**: 為正念光圈添加根據模式動態調整的節奏感（呼吸模式較平緩，拍拍模式較具節奏感）。
+- **3. 專案結構健康化**: 正式將 `GlimmerCoreEngine` 掛載至主專案 Targets，並完成 Framework 連結配置。
+
+---
+*本文件由 Gemini CLI 自動整理生成，持續紀錄 Glimmer 的成長路徑。*
 ## 🚀 未來展望 (Next Steps)
 1. **Edge AI 影像分析**: 導入 **Vision 框架** 離線辨識相片內容，達成「看到寵物照片自動提問寵物話題」的智慧引導。
 2. **視覺動效升級**: 提升寵物呼吸動畫的自然度，並加入更多粒子特效。

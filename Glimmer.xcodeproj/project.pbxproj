@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		3F718A332FCEC483003063CE /* GlimmerCoreEngine in Frameworks */ = {isa = PBXBuildFile; productRef = 3F718A322FCEC483003063CE /* GlimmerCoreEngine */; };
 		3FC976762FC5520F0073D9A9 /* DEVELOPMENT_LOG.md in Resources */ = {isa = PBXBuildFile; fileRef = 3FC976752FC5520F0073D9A9 /* DEVELOPMENT_LOG.md */; };
 		3FE175CF2FC34F4300FDE840 /* GoogleGenerativeAI in Frameworks */ = {isa = PBXBuildFile; productRef = 3FE175CE2FC34F4300FDE840 /* GoogleGenerativeAI */; };
 /* End PBXBuildFile section */
@@ -43,6 +44,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3FE175CF2FC34F4300FDE840 /* GoogleGenerativeAI in Frameworks */,
+				3F718A332FCEC483003063CE /* GlimmerCoreEngine in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -55,6 +57,7 @@
 				3F659CF02FC2D99600E25926 /* Glimmer */,
 				3F659CEF2FC2D99600E25926 /* Products */,
 				3FC976752FC5520F0073D9A9 /* DEVELOPMENT_LOG.md */,
+				3F718A312FCEC483003063CE /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -64,6 +67,13 @@
 				3F659CEE2FC2D99600E25926 /* Glimmer.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		3F718A312FCEC483003063CE /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -87,6 +97,7 @@
 			name = Glimmer;
 			packageProductDependencies = (
 				3FE175CE2FC34F4300FDE840 /* GoogleGenerativeAI */,
+				3F718A322FCEC483003063CE /* GlimmerCoreEngine */,
 			);
 			productName = Glimmer;
 			productReference = 3F659CEE2FC2D99600E25926 /* Glimmer.app */;
@@ -118,6 +129,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				3FE175CD2FC34F4300FDE840 /* XCRemoteSwiftPackageReference "generative-ai-swift" */,
+				3F718A302FCEC289003063CE /* XCLocalSwiftPackageReference "GlimmerCoreEngine" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3F659CEF2FC2D99600E25926 /* Products */;
@@ -365,6 +377,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		3F718A302FCEC289003063CE /* XCLocalSwiftPackageReference "GlimmerCoreEngine" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = GlimmerCoreEngine;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		3FE175CD2FC34F4300FDE840 /* XCRemoteSwiftPackageReference "generative-ai-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -377,6 +396,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		3F718A322FCEC483003063CE /* GlimmerCoreEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3F718A302FCEC289003063CE /* XCLocalSwiftPackageReference "GlimmerCoreEngine" */;
+			productName = GlimmerCoreEngine;
+		};
 		3FE175CE2FC34F4300FDE840 /* GoogleGenerativeAI */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 3FE175CD2FC34F4300FDE840 /* XCRemoteSwiftPackageReference "generative-ai-swift" */;
