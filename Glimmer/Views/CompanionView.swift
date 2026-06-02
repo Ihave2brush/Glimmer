@@ -8,6 +8,8 @@ import SwiftData
 import CoreHaptics
 
 struct CompanionView: View {
+    @Binding var selectedTab: Int
+    
     // MARK: - Persistence
     @Environment(\.modelContext) private var modelContext
     @Query private var petStates: [PetState]
@@ -52,7 +54,7 @@ struct CompanionView: View {
             }
             .sheet(isPresented: $isShowingSettings) { SettingsView() }
             .sheet(isPresented: $showChatSheet) {
-                ChatSheetView()
+                ChatSheetView(selectedTab: $selectedTab)
                     .presentationDetents([.medium, .large])
             }
             .onAppear {
@@ -284,6 +286,7 @@ struct CompanionView: View {
 // MARK: - SettingsView
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @Query private var petStates: [PetState]
     @AppStorage("userName") private var userName: String = "使用者"
     @AppStorage("isNotificationEnabled") private var isNotificationEnabled: Bool = true
     @AppStorage("selectedPetType") private var selectedPetType: String = "小光芒"
@@ -305,6 +308,7 @@ struct SettingsView: View {
                         TextField("請輸入名稱", text: $userName).multilineTextAlignment(.trailing)
                     }
                 }
+                
                 Section(header: Text("通知提醒")) {
                     Toggle("每日陪伴提醒", isOn: $isNotificationEnabled)
                         .onChange(of: isNotificationEnabled) { _, newValue in
@@ -347,6 +351,6 @@ struct SettingsView: View {
 }
 
 #Preview {
-    CompanionView()
+    CompanionView(selectedTab: .constant(0))
         .modelContainer(for: [PetState.self, MoodRecord.self], inMemory: true)
 }

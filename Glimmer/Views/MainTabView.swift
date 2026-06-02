@@ -4,13 +4,15 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct MainTabView: View {
     @State private var selectedTab = 0
+    @Query private var petStates: [PetState]
     
     var body: some View {
         TabView(selection: $selectedTab) {
-            CompanionView()
+            CompanionView(selectedTab: $selectedTab)
                 .tabItem {
                     Label("日常陪伴", systemImage: "heart.fill")
                 }
@@ -30,6 +32,9 @@ struct MainTabView: View {
                 .tag(2)
         }
         .tint(.accentColor)
+        .onAppear {
+            print("📱 [MainTabView] 已載入，當前 PetState 數量: \(petStates.count)")
+        }
     }
 }
 

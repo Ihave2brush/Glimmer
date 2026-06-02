@@ -13,6 +13,7 @@ struct ChatMessage: Identifiable {
 }
 
 struct ChatSheetView: View {
+    @Binding var selectedTab: Int
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     
@@ -31,7 +32,6 @@ struct ChatSheetView: View {
     // UI 狀態鎖
     @State private var isLoading: Bool = false
     @State private var errorMessage: String?
-    @State private var showErrorAlert: Bool = false
     
     var body: some View {
         NavigationStack {
@@ -78,15 +78,13 @@ struct ChatSheetView: View {
                     Button("關閉") { dismiss() }
                 }
             }
-            .alert("對話出現問題", isPresented: $showErrorAlert) {
-                Button("確定", role: .cancel) { }
-            } message: {
-                Text(errorMessage ?? "未知錯誤，請檢查網路或金鑰設定。")
-            }
+            .defensiveNetworkAlert(petState: petStates.first, isLoading: $isLoading, selectedTab: $selectedTab, dismiss: dismiss)
         }
     }
-    
-    // MARK: - Subviews
+}
+
+// MARK: - Subviews & Logic
+extension ChatSheetView {
     
     private func chatBubble(for message: ChatMessage) -> some View {
         HStack {
@@ -135,8 +133,6 @@ struct ChatSheetView: View {
         inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isLoading
     }
     
-    // MARK: - Logic
-    
     private func sendMessage() {
         let userText = inputText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !userText.isEmpty && !isLoading else { return }
@@ -164,7 +160,7 @@ struct ChatSheetView: View {
                 isLoading = false
             } catch {
                 errorMessage = error.localizedDescription
-                showErrorAlert = true
+                petStates.first?.showNetworkErrorAlert = true
                 isLoading = false
             }
         }
@@ -179,7 +175,32 @@ struct ChatSheetView: View {
     }
 }
 
+// MARK: - Defensive Extensions
+extension View {
+    func defensiveNetworkAlert(petState: PetState?, isLoading: Binding<Bool>, selectedTab: Binding<Int>, dismiss: DismissAction) -> some View {
+        self.alert("微光訊號暫時迷航", isPresented: Binding(
+            get: { petState?.showNetworkErrorAlert ?? false },
+            set: { petState?.showNetworkErrorAlert = $0 }
+        )) {
+            Button("留在原處") {
+                isLoading.wrappedValue = false
+                petState?.showNetworkErrorAlert = false
+            }
+            Button("切換至本地靜心") {
+                isLoading.wrappedValue = false
+                petState?.showNetworkErrorAlert = false
+                dismiss()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    selectedTab.wrappedValue = 1
+                }
+            }
+        } message: {
+            Text("目前無法連接到雲端小精靈。別擔心，深呼吸一下，你可以先使用本地的靜心功能，或是檢查網路連線。")
+        }
+    }
+}
+
 #Preview {
-    ChatSheetView()
+    ChatSheetView(selectedTab: .constant(0))
         .modelContainer(for: [MoodRecord.self, PetState.self], inMemory: true)
 }

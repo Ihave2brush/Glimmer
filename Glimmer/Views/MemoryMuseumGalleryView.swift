@@ -14,6 +14,7 @@ import PhotosUI
 struct MemoryMuseumGalleryView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \MemoryAsset.timestamp, order: .reverse) var archivedMemories: [MemoryAsset]
+    @Query private var petStates: [PetState]
     
     // 💡 監聽全域大腦單例
     @ObservedObject private var photoService = PhotoKitService.shared
@@ -99,6 +100,7 @@ struct MemoryMuseumGalleryView: View {
             .task {
                 isAuthorized = await photoService.requestAuthorization()
             }
+            .defensivePhotoPermissionAlert(petState: petStates.first)
         }
     }
     
@@ -116,6 +118,28 @@ struct MemoryMuseumGalleryView: View {
             Text("需要相簿權限才能喚醒回憶").font(.headline)
             Button("開啟權限") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }.buttonStyle(.borderedProminent)
         }.frame(maxWidth: .infinity).padding(.top, 100)
+    }
+}
+
+// MARK: - Defensive Extensions
+extension View {
+    func defensivePhotoPermissionAlert(petState: PetState?) -> some View {
+        self.alert("時光博物館的鑰匙不見了", isPresented: Binding(
+            get: { petState?.showPhotoPermissionAlert ?? false },
+            set: { petState?.showPhotoPermissionAlert = $0 }
+        )) {
+            Button("開啟設定") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+                petState?.showPhotoPermissionAlert = false
+            }
+            Button("知道了", role: .cancel) {
+                petState?.showPhotoPermissionAlert = false
+            }
+        } message: {
+            Text("小精靈需要相簿權限，才能幫你撈取珍貴的回憶卡片進行內省對話。請前往系統設定開啟權限。")
+        }
     }
 }
 

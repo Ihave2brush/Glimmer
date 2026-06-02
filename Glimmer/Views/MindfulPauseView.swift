@@ -6,13 +6,14 @@
 //
 
 import SwiftUI
+import SwiftData
 import CoreHaptics
 
 /// 正念暫停視圖：森林療癒系沉浸式介面
-/// 核心重構：文字與動畫邏輯「深度解耦」，分開管理狀態以確保絕對視覺穩定
 struct MindfulPauseView: View {
     // 綁定主分頁狀態
     @Binding var selectedTab: Int
+    @Query private var petStates: [PetState]
     
     // MARK: - 狀態管理 (已解耦)
     
@@ -76,6 +77,29 @@ struct MindfulPauseView: View {
         }
         .onDisappear(perform: cleanUpResources)
         .navigationBarHidden(true)
+        .defensiveWatchAlert(petState: petStates.first)
+    }
+}
+
+// MARK: - Defensive Extensions
+extension View {
+    func defensiveWatchAlert(petState: PetState?) -> some View {
+        self.alert("牽手訊號中斷", isPresented: Binding(
+            get: { petState?.showWatchDisconnectedAlert ?? false },
+            set: { petState?.showWatchDisconnectedAlert = $0 }
+        )) {
+            Button("前往系統設定") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+                petState?.showWatchDisconnectedAlert = false
+            }
+            Button("直接用手機靜心") {
+                petState?.showWatchDisconnectedAlert = false
+            }
+        } message: {
+            Text("小精靈感應不到你的 Apple Watch。請確認手錶的藍牙已開啟並與手機連線，我們才能為你提供雙側刺激觸覺回饋。")
+        }
     }
 }
 

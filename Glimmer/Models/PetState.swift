@@ -13,6 +13,11 @@ final class PetState {
     var friendshipPoints: Int
     var lastInteractionTime: Date
     
+    // MARK: - Defensive UI States (Transient)
+    @Transient var showNetworkErrorAlert = false
+    @Transient var showWatchDisconnectedAlert = false
+    @Transient var showPhotoPermissionAlert = false
+    
     init(currentLevel: Int = 1, 
          petType: String = "初生小精靈",
          friendshipPoints: Int = 0, 
