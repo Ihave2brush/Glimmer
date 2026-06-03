@@ -12,10 +12,6 @@ public final class GlimmerWatchConnectManager: NSObject, ObservableObject {
     /// 監控 Apple Watch 是否處於可連線狀態
     @Published public var isWatchReachable: Bool = false
     
-    #if os(iOS)
-    private let impactGenerator = UIImpactFeedbackGenerator(style: .medium)
-    #endif
-    
     private override init() {
         super.init()
         if WCSession.isSupported() {
@@ -59,11 +55,7 @@ public final class GlimmerWatchConnectManager: NSObject, ObservableObject {
         
         // 4. iPhone 本地端觸覺補償
         #if os(iOS)
-        // 🚀 邏輯修正：只有在 cycle 為 0.0 (代表左側) 時，iPhone 才震動
-        if cycle == 0.0 {
-            impactGenerator.prepare()
-            impactGenerator.impactOccurred()
-        }
+        // 🚀 邏輯修正：本地端不再直接處理震動，交由呼叫者 (View) 決定
         #endif
     }
 }

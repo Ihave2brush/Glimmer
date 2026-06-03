@@ -350,7 +350,7 @@ extension MindfulPauseView {
         nextIsInhaling = false // 下一輪為呼氣
         
         // 根據模式設定循環時間
-        let interval = selectedMode == .breathing ? cycleDuration : 2.0 // 蝴蝶拍拍頻率放慢至 2.0 秒一次拍打
+        let interval = selectedMode == .breathing ? cycleDuration : 0.6 // 蝴蝶拍拍頻率加速至 0.6 秒一次拍打
         
         breathingTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
             DispatchQueue.main.async {
@@ -392,19 +392,22 @@ extension MindfulPauseView {
         let cycle = isLeft ? 0.0 : 0.5
         
         // 1. 觸發底層硬體通訊
-        // GlimmerWatchConnectManager 內部現在會自動判斷：
-        // cycle == 0.0 時 iPhone 震動，0.5 時僅發送指令給 Watch
         try? GlimmerWatchConnectManager.shared.triggerBilateralHapticStimulation(cycle: cycle)
         
-        // 2. 視覺回饋：脈動效果 (同步物理震動位置)
+        // 2. 本地端觸覺補償 (iPhone)
+        if isLeft {
+            HapticManager.shared.playDoublePulseHaptic()
+        }
+        
+        // 3. 視覺回饋：脈動效果 (同步物理震動位置)
         // 🚀 邏輯修正：當 isLeft 為真時手機端才跳動，為假時則不跳動（留給手錶跳動）
         if isLeft {
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.5)) {
                 circleScale = 1.2
                 auraOpacity = 0.9
             }
             
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                 withAnimation(.spring()) {
                     circleScale = 1.0
                     auraOpacity = 0.5

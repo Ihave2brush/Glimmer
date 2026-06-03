@@ -69,6 +69,36 @@ final class HapticManager: ObservableObject {
         print("🛑 [HapticManager] 已安全終止所有觸覺反饋")
     }
     
+    /// 觸發「雙重強效脈衝」（模擬心跳感，用於蝴蝶拍拍）
+    func playDoublePulseHaptic() {
+        guard let engine = engine else {
+            // 安全降級：模擬器或不支援的設備
+            let generator = UIImpactFeedbackGenerator(style: .heavy)
+            generator.prepare()
+            generator.impactOccurred()
+            return
+        }
+        
+        // 第一下：極致強度與銳利度
+        let intensity1 = CHHapticEventParameter(parameterID: .hapticIntensity, value: 1.0)
+        let sharpness1 = CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.8)
+        let event1 = CHHapticEvent(eventType: .hapticTransient, parameters: [intensity1, sharpness1], relativeTime: 0)
+        
+        // 第二下：略微減弱以營造心跳的回聲感
+        let intensity2 = CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.85)
+        let sharpness2 = CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.7)
+        let event2 = CHHapticEvent(eventType: .hapticTransient, parameters: [intensity2, sharpness2], relativeTime: 0.12)
+        
+        do {
+            let pattern = try CHHapticPattern(events: [event1, event2], parameters: [])
+            let player = try engine.makePlayer(with: pattern)
+            try player.start(atTime: CHHapticTimeImmediate)
+            print("💓 [HapticManager] 已觸發雙重強效脈衝")
+        } catch {
+            print("❌ [HapticManager] 雙重脈衝播放失敗: \(error.localizedDescription)")
+        }
+    }
+    
     // MARK: - Private 核心連續參數控制邏輯
     
     private func playDynamicHaptic(duration: TimeInterval, isRampingUp: Bool) {
