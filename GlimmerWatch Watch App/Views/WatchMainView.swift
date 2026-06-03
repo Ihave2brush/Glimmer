@@ -118,15 +118,15 @@ struct ButterflyTapPulseView: View {
     }
     
     private func triggerPulse() {
-        // 🚀 完全同步 iPhone 的彈簧動畫參數
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
+        // 🚀 完全同步 iPhone 的彈簧動畫參數 (加速版)
+        withAnimation(.spring(response: 0.25, dampingFraction: 0.5)) {
             circleScale = 1.2
             auraOpacity = 0.9
             circleBlur = 35
         }
         
         // 快速彈回原位
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             withAnimation(.spring()) {
                 circleScale = 1.0
                 auraOpacity = 0.5

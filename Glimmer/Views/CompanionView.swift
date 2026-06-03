@@ -245,13 +245,13 @@ struct CompanionView: View {
     }
     
     private func handlePetTap() {
-        triggerHapticFeedback(style: .medium)
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { isTapped = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+        triggerHapticFeedback(style: .heavy)
+        withAnimation(.spring(response: 0.15, dampingFraction: 0.4)) { isTapped = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
             withAnimation(.spring()) { isTapped = false }
         }
         withAnimation { showFloatingText = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
             withAnimation { showFloatingText = false }
         }
         updatePetFriendship()

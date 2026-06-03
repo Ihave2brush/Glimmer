@@ -114,7 +114,7 @@ extension WatchHapticReceiverManager: WCSessionDelegate {
                     }
                     
                     if self.currentMode == .butterflyTap {
-                        WKInterfaceDevice.current().play(.directionUp)
+                        WKInterfaceDevice.current().play(.success)
                         self.tapTrigger.toggle()
                     }
                 }
