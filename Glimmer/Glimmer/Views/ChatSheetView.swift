@@ -5,6 +5,7 @@
 
 import SwiftUI
 import SwiftData
+import GlimmerCoreEngine
 
 struct ChatMessage: Identifiable {
     let id = UUID()
@@ -42,6 +43,7 @@ struct ChatSheetView: View {
                         LazyVStack(spacing: 15) {
                             ForEach(messages) { message in
                                 chatBubble(for: message)
+                                    .transition(.asymmetric(insertion: .opacity.combined(with: .move(edge: .bottom)), removal: .opacity))
                             }
                             
                             // Loading Indicator
@@ -143,21 +145,30 @@ extension ChatSheetView {
         
         isLoading = true
         let userMessage = ChatMessage(text: userText, isUser: true)
-        messages.append(userMessage)
+        withAnimation(.spring()) {
+            messages.append(userMessage)
+        }
         inputText = "" 
         
         Task {
             do {
-                // 調用更新後的 Service，注入 SwiftData 數據
-                let responseText = try await chatService.sendMessage(
+                // 調用全新的分析與發送管線 (Triple-Tier)
+                let responseText = try await chatService.analyzeAndSendMessage(
                     userText,
                     latestMood: currentMood,
                     petType: currentPetForm
                 )
                 
-                let aiMessage = ChatMessage(text: responseText, isUser: false)
-                messages.append(aiMessage)
-                isLoading = false
+                // 獲取分析結果以回寫健康數據（此處簡化邏輯，若回文長則視為深度對話）
+                if responseText.count > 150 {
+                    try? await GlimmerHealthManager.shared.writeMentalHealthState(valence: 0.4, note: "完成深度 AI 心靈引導")
+                }
+                
+                withAnimation(.easeIn(duration: 0.3)) {
+                    let aiMessage = ChatMessage(text: responseText, isUser: false)
+                    messages.append(aiMessage)
+                    isLoading = false
+                }
             } catch {
                 errorMessage = error.localizedDescription
                 petStates.first?.showNetworkErrorAlert = true

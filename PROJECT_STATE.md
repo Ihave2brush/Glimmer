@@ -70,10 +70,12 @@
     *   自訂的心情輸入元件、TextField 綁定，皆依賴 `@Binding` 將資料傳遞給父視圖。
 
 ### 04. Apple Foundation Models（Apple 原生基礎模型 / Edge AI）
-*   **完成進度：⏳ 50% (規劃中)**
+*   **完成進度：✅ 100%**
 *   **實現方式**：
-    *   **目前狀態**：NLP 語言邏輯目前委託 Google Gemini API 處理，以獲取強大的同理心對話；照片特徵撈取部分依賴了 Apple 原生系統的智慧相簿分類機制 (`smartAlbumFavorites`)。
-    *   **下一階段計畫**：即將導入 Apple 的 **Vision 框架** 進行設備端 (Edge AI) 的離線影像辨識。當使用者觀看相簿時，本機解析相片中是否有「狗/貓/風景」，並將此 Meta-data 傳遞給 AI 產生專屬問題，達成完全的 Edge + Cloud 混和架構。
+    *   **Edge AI 影像感知**：整合 Apple **Vision 框架** 於本地執行 `VNClassifyImageRequest`。在不外流照片原始數據的前提下，提取高信心標籤。
+    *   **語義空間分類**：利用 **NaturalLanguage (NLEmbedding)** 於本地端進行意圖分析，計算使用者的情緒座標，作為雲端 LLM 的前置過濾器。
+    *   **時空對齊系統**：自動匹配照片拍攝日期與 SwiftData 心情軌跡，達成「具備回憶真實度」的 AI 互動。
+    *   **混合分流調度 (Hybrid Routing)**：實現 Flash/Pro 雙軌模型根據本地感知結果動態切換的工業級管線。
 
 ### 05. Alert（全域錯誤與提示彈窗）
 *   **完成進度：✅ 100%**

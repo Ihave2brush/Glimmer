@@ -244,4 +244,10 @@ final class PhotoKitService: ObservableObject {
             }
         }
     }
+    
+    /// 獲取相片的原始拍攝日期
+    func fetchCreationDate(for identifier: String) -> Date? {
+        let fetchResult = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil)
+        return fetchResult.firstObject?.creationDate
+    }
 }

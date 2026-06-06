@@ -4,8 +4,16 @@
 <dict>
 	<key>GeminiAPIKey</key>
 	<string>$(GEMINI_API_KEY)</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Glimmer 需要相簿權限，以便為您撈取珍貴的回憶卡片，並透過 AI 引導您進行溫暖的內省對話。</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Glimmer 需要讀取您的健康數據（如心率與 HRV），以便分析您的壓力狀態並提供合適的正念引導。</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Glimmer 需要寫入權限，以便將您的心理健康狀態與平靜度紀錄回傳至 Apple 健康 App，達成數據閉環。</string>
 	<key>UIBackgroundModes</key>
-	<array/>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 </dict>

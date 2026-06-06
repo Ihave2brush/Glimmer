@@ -9,26 +9,30 @@ import SwiftUI
 import Photos
 import SwiftData
 import PhotosUI
+import GlimmerCoreEngine
 
-/// 引導式內省卡片：恢復標準底部按鈕佈局與系統背景色
+/// 引導式內省卡片：結合 Edge AI 標籤提取與「時間對齊」的歷史心情
 struct MuseumReflectionView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     
+    // 💡 獲取所有歷史心情記錄
+    @Query(sort: \MoodRecord.timestamp, order: .reverse) private var moods: [MoodRecord]
+    
     let photoIdentifier: String
     let pickerItem: PhotosPickerItem?
-    let promptQuestion: String
     
+    @State private var dynamicPromptQuestion: String = "正在喚醒當時的記憶..."
     @State private var reflectionText: String = ""
     @State private var uiImage: UIImage? = nil
     @State private var fallbackImageData: Data? = nil
     @State private var isSaving: Bool = false
+    @State private var isLoadingQuestion: Bool = true
     
     @FocusState private var isInputFocused: Bool
     
     var body: some View {
         ZStack {
-            // 💡 採用與博物館一致的淡粉紫漸層背景
             LinearGradient(
                 colors: [Color(red: 0.98, green: 0.96, blue: 1.0), Color(red: 1.0, green: 0.94, blue: 0.96)],
                 startPoint: .topLeading,
@@ -36,24 +40,12 @@ struct MuseumReflectionView: View {
             )
             .ignoresSafeArea()
             .onTapGesture {
-                // 💡 核心防禦：釋放目前全域的第一響應者，安全滑暢地收起鍵盤
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             }
             
-            // 💡 裝飾性柔光球
-            GeometryReader { geometry in
-                Circle()
-                    .fill(Color.pink.opacity(0.06))
-                    .frame(width: 280, height: 280)
-                    .blur(radius: 60)
-                    .offset(x: -100, y: 100)
-            }
-            .ignoresSafeArea()
-            .allowsHitTesting(false) // 確保不干擾點擊背景收起鍵盤
-            
             VStack(spacing: 0) {
                 mainContentScroll
-                saveButtonFooter // 💡 恢復底部固定按鈕
+                saveButtonFooter
             }
         }
         .navigationTitle("喚醒回憶")
@@ -82,7 +74,7 @@ struct MuseumReflectionView: View {
     @ViewBuilder
     private var photoCardSection: some View {
         ZStack {
-            if let displayImage = getDisplayImage() {
+            if let displayImage = uiImage {
                 Image(uiImage: displayImage)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
@@ -103,25 +95,35 @@ struct MuseumReflectionView: View {
     private var reflectionFormSection: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 8) {
-                Image(systemName: "pencil.and.outline")
+                Image(systemName: "sparkles.rectangle.stack.fill")
                     .foregroundColor(.accentColor)
-                Text("回憶內省筆記")
+                Text("時光對話")
                     .font(.headline)
             }
             
-            Text(promptQuestion)
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-                .lineSpacing(4)
-                .fixedSize(horizontal: false, vertical: true)
+            if isLoadingQuestion {
+                HStack {
+                    ProgressView().padding(.trailing, 8)
+                    Text("正在讀取當時的心境...")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+            } else {
+                Text(dynamicPromptQuestion)
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .lineSpacing(6)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
+            }
             
             ZStack(alignment: .topLeading) {
                 if reflectionText.isEmpty {
-                    Text("在這裡寫下你對這張照片的想法或感謝...")
+                    Text("寫下你對這段時光的想法...")
                         .font(.body)
                         .foregroundColor(.secondary)
-                        .padding(.top, 20)
-                        .padding(.leading, 16)
+                        .padding(.top, 12)
+                        .padding(.leading, 12)
                         .allowsHitTesting(false)
                 }
                 
@@ -129,76 +131,108 @@ struct MuseumReflectionView: View {
                     .font(.body)
                     .focused($isInputFocused)
                     .frame(minHeight: 180)
-                    .padding(12)
+                    .padding(8)
                     .background(Color(uiColor: .secondarySystemGroupedBackground))
                     .cornerRadius(12)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(Color(uiColor: .separator).opacity(0.5), lineWidth: 0.5)
-                    )
             }
         }
         .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 24)
-                .fill(.white.opacity(0.7))
-                .background(.ultraThinMaterial)
-        )
-        .cornerRadius(24)
+        .background(RoundedRectangle(cornerRadius: 24).fill(.white.opacity(0.7)).background(.ultraThinMaterial))
         .padding(.horizontal, 20)
-        .shadow(color: .black.opacity(0.05), radius: 10, y: 5)
     }
     
     private var saveButtonFooter: some View {
         VStack(spacing: 0) {
             Divider()
-            Button {
-                archiveMemory()
-            } label: {
+            Button { archiveMemory() } label: {
                 HStack {
-                    if isSaving {
-                        ProgressView().tint(.white)
-                    } else {
-                        Image(systemName: "archivebox.fill")
-                        Text("將這段回憶存入博物館")
-                            .fontWeight(.bold)
-                    }
+                    if isSaving { ProgressView().tint(.white) }
+                    else { Text("存入回憶博物館").fontWeight(.bold) }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
-                .background(reflectionText.isEmpty ? Color.gray.opacity(0.3) : Color.accentColor)
+                .background(reflectionText.isEmpty || isLoadingQuestion ? Color.gray.opacity(0.3) : Color.accentColor)
                 .foregroundColor(.white)
                 .cornerRadius(12)
-                .shadow(color: reflectionText.isEmpty ? .clear : Color.accentColor.opacity(0.2), radius: 5, y: 3)
             }
-            .disabled(reflectionText.isEmpty || isSaving)
+            .disabled(reflectionText.isEmpty || isSaving || isLoadingQuestion)
             .padding(20)
             .background(Color(uiColor: .systemBackground))
         }
     }
     
-    // MARK: - Helper Functions
-    
-    private func getDisplayImage() -> UIImage? {
-        if let uiImage = uiImage { return uiImage }
-        if let data = fallbackImageData, let image = UIImage(data: data) { return image }
-        return nil
-    }
+    // MARK: - Logic
     
     private func loadMainImage() async {
-        uiImage = await PhotoKitService.shared.loadImage(by: photoIdentifier)
-        if uiImage == nil, let pickerItem = pickerItem {
-            if let data = try? await pickerItem.loadTransferable(type: Data.self) {
-                self.fallbackImageData = data
+        print("🚩 [MuseumView] 開始載入影像...")
+        let loadedImage = await PhotoKitService.shared.loadImage(by: photoIdentifier)
+        
+        // 1. 獲取相片拍攝日期
+        let creationDate = PhotoKitService.shared.fetchCreationDate(for: photoIdentifier) ?? .now
+        
+        // 2. 尋找當天最接近的心情
+        let historicalMood = findMoodClosest(to: creationDate)
+        
+        await MainActor.run {
+            self.uiImage = loadedImage
+        }
+        
+        if self.uiImage == nil, let pickerItem = pickerItem {
+            if let data = try? await pickerItem.loadTransferable(type: Data.self),
+               let image = UIImage(data: data) {
+                await MainActor.run { self.uiImage = image }
             }
         }
+        
+        guard let image = self.uiImage else {
+            await MainActor.run {
+                self.dynamicPromptQuestion = "這張照片似乎無法讀取，但你仍可以紀錄此刻的心情。"
+                self.isLoadingQuestion = false
+            }
+            return
+        }
+        
+        Task {
+            do {
+                let tags = try await GlimmerAIContextDispatcher.shared.extractImageLabels(from: image)
+                let aiQuestion = await GlimmerAIContextDispatcher.shared.generateMuseumQuestion(tags: tags, historyMood: historicalMood)
+                
+                await MainActor.run {
+                    withAnimation {
+                        self.dynamicPromptQuestion = aiQuestion
+                        self.isLoadingQuestion = false
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    self.dynamicPromptQuestion = "看著這張照片，讓你聯想到了什麼？"
+                    self.isLoadingQuestion = false
+                }
+            }
+        }
+    }
+    
+    /// 💡 尋找與給定日期最接近的心情記錄
+    private func findMoodClosest(to targetDate: Date) -> String? {
+        guard !moods.isEmpty else { return nil }
+        
+        let closest = moods.min(by: { 
+            abs($0.timestamp.timeIntervalSince(targetDate)) < abs($1.timestamp.timeIntervalSince(targetDate)) 
+        })
+        
+        // 如果是在同一個 24 小時內，視為有效歷史心情
+        if let record = closest, abs(record.timestamp.timeIntervalSince(targetDate)) < 86400 {
+            return record.moodType
+        }
+        
+        return nil
     }
     
     private func archiveMemory() {
         let feedback = UIImpactFeedbackGenerator(style: .heavy); feedback.impactOccurred()
         isSaving = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-            let newAsset = MemoryAsset(photoIdentifier: photoIdentifier, reflectionText: reflectionText, promptQuestion: promptQuestion, petFormAtTime: "小星火")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            let newAsset = MemoryAsset(photoIdentifier: photoIdentifier, reflectionText: reflectionText, promptQuestion: dynamicPromptQuestion)
             modelContext.insert(newAsset)
             try? modelContext.save()
             dismiss()

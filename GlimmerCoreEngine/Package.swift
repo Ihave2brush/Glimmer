@@ -16,12 +16,14 @@ let package = Package(
         .package(url: "https://github.com/AudioKit/AudioKit.git", from: "5.6.0"),
         .package(url: "https://github.com/malcommac/SwiftDate.git", from: "7.0.0"),
         .package(url: "https://github.com/yannickl/DynamicColor.git", from: "5.0.0"),
+        .package(url: "https://github.com/google/generative-ai-swift", from: "0.4.0")
     ],
     targets: [
         .target(
             name: "GlimmerCoreEngine",
             dependencies: [
                 .product(name: "AudioKit", package: "AudioKit", condition: .when(platforms: [.iOS])),
+                .product(name: "GoogleGenerativeAI", package: "generative-ai-swift"),
                 "SwiftDate",
                 "DynamicColor"
             ]
@@ -31,3 +33,4 @@ let package = Package(
             dependencies: ["GlimmerCoreEngine"]),
     ]
 )
+

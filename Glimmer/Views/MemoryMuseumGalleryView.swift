@@ -81,8 +81,7 @@ struct MemoryMuseumGalleryView: View {
             .navigationDestination(item: $photoService.activeNavigationItem) { item in
                 MuseumReflectionView(
                     photoIdentifier: item.photoIdentifier,
-                    pickerItem: item.pickerItem,
-                    promptQuestion: "這段回憶為你帶來了什麼？"
+                    pickerItem: item.pickerItem
                 )
             }
             .navigationDestination(item: $selectedMemory) { memory in
