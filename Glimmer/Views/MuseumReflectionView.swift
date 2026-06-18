@@ -19,6 +19,9 @@ struct MuseumReflectionView: View {
     // 💡 獲取所有歷史心情記錄
     @Query(sort: \MoodRecord.timestamp, order: .reverse) private var moods: [MoodRecord]
     
+    @Query private var petStates: [PetState]
+    @AppStorage("selectedPetType") private var selectedPetType: String = "小水滴"
+    
     let photoIdentifier: String
     let pickerItem: PhotosPickerItem?
     
@@ -195,7 +198,7 @@ struct MuseumReflectionView: View {
         Task {
             do {
                 let tags = try await GlimmerAIContextDispatcher.shared.extractImageLabels(from: image)
-                let aiQuestion = await GlimmerAIContextDispatcher.shared.generateMuseumQuestion(tags: tags, historyMood: historicalMood)
+                let aiQuestion = await GlimmerAIContextDispatcher.shared.generateMuseumQuestion(image: image, tags: tags, historyMood: historicalMood)
                 
                 await MainActor.run {
                     withAnimation {
@@ -231,11 +234,32 @@ struct MuseumReflectionView: View {
     private func archiveMemory() {
         let feedback = UIImpactFeedbackGenerator(style: .heavy); feedback.impactOccurred()
         isSaving = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            let newAsset = MemoryAsset(photoIdentifier: photoIdentifier, reflectionText: reflectionText, promptQuestion: dynamicPromptQuestion)
-            modelContext.insert(newAsset)
-            try? modelContext.save()
-            dismiss()
+        
+        // 💡 獲取當前心情（如果有歷史心情就用歷史的）
+        let creationDate = PhotoKitService.shared.fetchCreationDate(for: photoIdentifier) ?? .now
+        let historicalMood = findMoodClosest(to: creationDate)
+        
+        Task {
+            // 🚀 回傳到 Gemini 進行最終共鳴分析
+            let insight = await GlimmerAIContextDispatcher.shared.generateReflectionInsight(
+                reflection: reflectionText,
+                mood: historicalMood
+            )
+            
+            await MainActor.run {
+                let petForm = (petStates.first?.petType) ?? "小水滴"
+                let newAsset = MemoryAsset(
+                    photoIdentifier: photoIdentifier,
+                    reflectionText: reflectionText,
+                    promptQuestion: dynamicPromptQuestion,
+                    petFormAtTime: petForm,
+                    aiInsight: insight
+                )
+                modelContext.insert(newAsset)
+                try? modelContext.save()
+                isSaving = false
+                dismiss()
+            }
         }
     }
 }

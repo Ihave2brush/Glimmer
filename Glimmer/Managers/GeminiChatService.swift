@@ -59,13 +59,8 @@ final class GeminiChatService: ObservableObject {
         // 1. 調用本地感知引擎進行預處理
         let analysis = GlimmerAIContextDispatcher.shared.analyzeInput(userInput: message)
         
-        // 2. 決定使用的模型與指令注入
-        let targetModel = (analysis.suggestedTier == .pro) ? proModel : flashModel
-        guard let model = targetModel else {
-            throw NSError(domain: "GeminiChatService", code: -1, userInfo: [NSLocalizedDescriptionKey: "AI 服務未就緒"])
-        }
-        
-        // 3. 封裝上下文與標籤
+        // 2. 決定使用的優先模型
+        let primaryTier = analysis.suggestedTier
         let moodContext = latestMood != nil ? "【使用者目前心情：\(latestMood!)】" : ""
         let analysisContext = "【本地 AI 偵測意圖：\(analysis.intent.rawValue) | 情感權重：\(analysis.sentimentScore)】"
         
@@ -77,11 +72,63 @@ final class GeminiChatService: ObservableObject {
         使用者對你說：\(message)
         """
         
-        do {
-            let response = try await model.generateContent(prompt)
-            return response.text ?? "抱歉，我的思緒突然有些斷斷續續..."
-        } catch {
-            throw error
+        // 3. 執行帶有重試與降級邏輯的發送管線
+        return await performResilientRequest(prompt: prompt, primaryTier: primaryTier, analysis: analysis)
+    }
+    
+    /// 實作具備容錯能力的請求管線：重試 -> 降級 -> 本地預案
+    private func performResilientRequest(
+        prompt: String,
+        primaryTier: GlimmerInputAnalysis.ModelTier,
+        analysis: GlimmerInputAnalysis
+    ) async -> String {
+        let maxRetries = 1
+        var currentAttempt = 0
+        
+        // 優先嘗試
+        while currentAttempt <= maxRetries {
+            do {
+                let model = (primaryTier == .pro && currentAttempt == 0) ? proModel : flashModel
+                guard let activeModel = model else { break }
+                
+                let response = try await activeModel.generateContent(prompt)
+                if let text = response.text { return text }
+            } catch {
+                let nsError = error as NSError
+                // 檢查是否為 503 (Service Unavailable / High Demand)
+                let is503 = nsError.domain.contains("GoogleGenerativeAI") && nsError.code == 503
+                
+                if is503 {
+                    print("⚠️ [GeminiService] 偵測到 503 繁忙 (嘗試 \(currentAttempt + 1)/\(maxRetries + 1))")
+                    currentAttempt += 1
+                    if currentAttempt <= maxRetries {
+                        // 稍微等待後重試
+                        try? await Task.sleep(nanoseconds: 500_000_000) // 0.5s
+                        continue
+                    }
+                } else {
+                    // 非 503 錯誤，直接跳出嘗試進入本地預案
+                    print("❌ [GeminiService] 非預期錯誤: \(error.localizedDescription)")
+                    break
+                }
+            }
+        }
+        
+        // 4. 本地回覆預案 (Local Fallback)
+        return generateLocalFallbackResponse(analysis: analysis)
+    }
+    
+    private func generateLocalFallbackResponse(analysis: GlimmerInputAnalysis) -> String {
+        print("🕯️ [GeminiService] 啟動本地同理心預案...")
+        let intent = analysis.intent
+        
+        switch intent {
+        case .casual:
+            return "小精靈現在感應有點微弱，但我一直都在喔！剛才說的我都聽到了，等我恢復體力再跟你多聊聊好嗎？"
+        case .workStress, .emotionalStruggle:
+            return "感應到你現在可能有些辛苦... 我現在的連線有些斷斷續續，沒辦法給你完整的建議，但請記得你已經做得很好了。要不要先點擊「正念暫停」陪我呼吸一下？"
+        case .deepCrisis:
+            return "這些話聽起來很沉重，我好希望現在能給你一個擁抱。雖然雲端小精靈暫時斷線了，但這裡的寧靜會一直陪著你。請試著跟著正念模式放鬆，我們慢慢來。"
         }
     }
 }

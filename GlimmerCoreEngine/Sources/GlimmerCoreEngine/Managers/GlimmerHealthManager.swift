@@ -20,15 +20,47 @@ public final class GlimmerHealthManager {
             throw GlimmerCoreError.healthKitNotAvailable
         }
         
+        // 使用原始字串確保相容性
+        let stateOfMindType = HKObjectType.categoryType(forIdentifier: HKCategoryTypeIdentifier(rawValue: "HKCategoryTypeIdentifierStateOfMind"))!
+        
         let typesToRead: Set<HKObjectType> = [heartRateType, hrvType]
+        let typesToShare: Set<HKSampleType> = [stateOfMindType]
         
         do {
-            try await healthStore.requestAuthorization(toShare: [], read: typesToRead)
+            try await healthStore.requestAuthorization(toShare: typesToShare, read: typesToRead)
         } catch {
             throw GlimmerCoreError.healthKitUnauthorized
         }
     }
     
+    /// 將心理健康狀態（心情與平靜度）回寫至 Apple 健康
+    /// - Parameters:
+    ///   - valence: 平靜分數，範圍 -1.0 (極度不適) 到 1.0 (極度愉悅)
+    ///   - note: 伴隨心情的文字描述或練習標籤
+    public func writeMentalHealthState(valence: Double, note: String) async throws {
+        // 建立心理狀態紀錄 (iOS 18+ 原生支援)
+        if #available(iOS 18.0, *) {
+            let stateOfMind = HKStateOfMind(
+                date: Date(),
+                kind: .momentaryEmotion,
+                valence: valence,
+                labels: [],
+                associations: [],
+                metadata: ["HKDescription": "Glimmer: \(note)"]
+            )
+            
+            do {
+                try await healthStore.save(stateOfMind)
+                print("✅ [HealthManager] 成功回寫心理狀態：Valence \(valence)")
+            } catch {
+                print("❌ [HealthManager] 回寫失敗：\(error.localizedDescription)")
+                throw error
+            }
+        } else {
+            print("⚠️ [HealthManager] 當前系統版本不支援 HKStateOfMind")
+        }
+    }
+
     /// 獲取最新的心率與 HRV 數據（10分鐘窗口）
     public func fetchLatestBiometricData() async throws -> (heartRate: Double, hrv: Double) {
         let now = Date()

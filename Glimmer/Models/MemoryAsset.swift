@@ -28,6 +28,9 @@ final class MemoryAsset {
 
     /// 封存記憶時，小寵物當下的形態（例如：小水滴、小星火、小光芒）
     var petFormAtTime: String = "小水滴"
+    
+    /// 💡 新增：AI 對這段回憶的深度洞察或共情回應
+    var aiInsight: String? = nil
 
     init(
         id: UUID = UUID(),
@@ -35,7 +38,8 @@ final class MemoryAsset {
         reflectionText: String,
         promptQuestion: String,
         timestamp: Date = .now,
-        petFormAtTime: String = "小水滴"
+        petFormAtTime: String = "小水滴",
+        aiInsight: String? = nil
     ) {
         self.id = id
         self.photoIdentifier = photoIdentifier
@@ -43,5 +47,6 @@ final class MemoryAsset {
         self.promptQuestion = promptQuestion
         self.timestamp = timestamp
         self.petFormAtTime = petFormAtTime
+        self.aiInsight = aiInsight
     }
 }

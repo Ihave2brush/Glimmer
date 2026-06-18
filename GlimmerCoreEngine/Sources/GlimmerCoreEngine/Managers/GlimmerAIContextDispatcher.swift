@@ -172,37 +172,52 @@ public final class GlimmerAIContextDispatcher {
         }.value
     }
     
-    public func generateMuseumQuestion(tags: [String], historyMood: String?) async -> String {
+    public func generateMuseumQuestion(image: UIImage?, tags: [String], historyMood: String?) async -> String {
         guard let model = flashModel else { return "看著這張照片，你當時想起了什麼樣的溫暖瞬間呢？" }
 
-        let prompt: String
-        let moodInfo = historyMood ?? "無紀錄"
-
-        if tags.isEmpty {
-            // 💡 路徑 A：完全無影像數據
-            prompt = """
-            任務：回憶對話。
-            當時心情：\(moodInfo)
-            指令：根據心情（若無紀錄則問候當時的時光），問一個隨和的問題。
-            限制：不可提畫面。20字內。繁體中文。
-            """
-        } else {
-            // 💡 路徑 B：有影像數據
-            let moodInstruction = historyMood == nil ? "（因無心情紀錄，請純粹針對物件進行日常問候）" : "（結合當時的心情：\(historyMood!)）"
-
-            prompt = """
-            任務：回憶對話。
-            影像內容標籤：\(tags.joined(separator: ", "))
-            指令：請針對標籤中的物件，問一個輕鬆的朋友式問題。\(moodInstruction)
-            限制：禁用沉重詞彙。25字內。繁體中文。
-            """
+        let moodInfo = historyMood ?? "平穩"
+        let tagContext = tags.isEmpty ? "" : "（影像標籤：\(tags.joined(separator: ", "))）"
+        
+        // 💡 構建多模態 Prompt
+        let prompt = """
+        任務：回憶引導。
+        當時背景：使用者在 \(moodInfo) 的心境下留下了這張照片。\(tagContext)
+        指令：請根據影像內容與當時心境，問一個溫暖、具啟發性且像朋友般的內省問題。
+        限制：25字內，繁體中文，避免說教。
+        """
+        
+        do {
+            let response: GenerateContentResponse
+            if let uiImage = image {
+                // 🚀 執行多模態請求
+                response = try await model.generateContent(uiImage, prompt)
+            } else {
+                response = try await model.generateContent(prompt)
+            }
+            return response.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "這段回憶為你帶來了什麼？"
+        } catch {
+            print("❌ [GlimmerAI] 多模態問題生成失敗: \(error.localizedDescription)")
+            return "看著這張照片，你當時想起了什麼樣的溫暖瞬間呢？"
         }
+    }
+    
+    /// 💡 新增：針對使用者的回憶內省內容，生成深度共情洞察 (回傳給 Gemini 分析)
+    public func generateReflectionInsight(reflection: String, mood: String?) async -> String {
+        guard let model = flashModel else { return "" }
+        
+        let prompt = """
+        任務：情感共鳴。
+        使用者回憶內省：\"\(reflection)\"
+        當時背景心情：\(mood ?? "未知")
+        指令：請以「心靈陪伴小精靈」的身份，對這段回憶給予一句極短的情感回應或祝福。
+        限制：20字內，充滿靈氣與溫度，繁體中文。
+        """
         
         do {
             let response = try await model.generateContent(prompt)
-            return response.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "這段回憶為你帶來了什麼？"
+            return response.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         } catch {
-            return "看著這張照片，你當時想起了什麼樣的溫暖瞬間呢？"
+            return ""
         }
     }
 }

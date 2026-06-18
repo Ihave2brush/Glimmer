@@ -1,6 +1,40 @@
-**/Config.xcconfig
+# Xcode
+#
+# gitignore contributors: codeka, tylo, m_trapp, dxcland, radex
+
+## Build results
+build/
+DerivedData/
+*.moved-aside
+*.xcuserstate
+
+## Dependency directories
+Packages/
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+.swiftpm/xcode/xcuserdata/
+.build/
+
+## User-specific files
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+xcuserdata/
+
+## Root-level user files
+Glimmer.xcodeproj/xcuserdata/
+Glimmer.xcodeproj/project.xcworkspace/xcuserdata/
+GlimmerCoreEngine/.swiftpm/xcode/xcuserdata/
+
+## Secrets & Config
+*.xcconfig
 Config.xcconfig
 Glimmer/Glimmer/Config.xcconfig
-**/Config.xcconfig
-Glimmer/DEVELOPMENT_LOG.md
-PROJECT_STATE.md
+.env
+
+## Project Documentation (Keep these for now as per user request, but usually excluded)
+# DEVELOPMENT_LOG.md
+# PROJECT_STATE.md
+
+## Localization
+*.moved-aside
